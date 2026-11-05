@@ -6,6 +6,9 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Stock & Invoice PRO</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800;900&display=swap">
     <link rel="stylesheet" href="css/styles.css">
 
     <!-- ბიბლიოთეკები: ზუსტი ვერსიები + SRI (integrity), რომ CDN-ზე შეცვლილი ფაილი არ შესრულდეს -->
@@ -29,6 +32,7 @@
     <script defer src="js/history.js"></script>
     <script defer src="js/contracts.js"></script>
     <script defer src="js/analytics.js"></script>
+    <script defer src="js/promos.js"></script>
     <script defer src="js/main.js"></script>
 </head>
 <body>
@@ -113,6 +117,9 @@
             <input type="range" id="marginRange" min="5" max="80" value="35" oninput="scheduleUpdateUI()">
         </div>
     </div>
+
+    <!-- მოტივაციური ბანერები (js/promos.js) -->
+    <div class="promo-section" id="promoSection" style="display:none;"></div>
 
     <div class="target-container" id="targetContainer">
         <div class="target-text" id="targetText">მიმდინარე თვის გეგმა: იტვირთება...</div>

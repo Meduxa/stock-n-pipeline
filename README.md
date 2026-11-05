@@ -7,6 +7,7 @@ Firebase Auth + Firestore, with lead attachments in Firebase Storage.
 ## Structure
 
 ```
+img/                Logos used in contracts, invoices and banners
 index.html          Markup only; loads CSS and scripts (all `defer`, executed in order)
 css/styles.css      All styles, incl. print rules for invoice-offer / order PDFs
 js/config.js        Firebase config, admin list, company details, storage URLs, limits
@@ -21,6 +22,7 @@ js/backlog.js       Tasks Kanban
 js/history.js       Sales history browser
 js/contracts.js     Contract templates + Word export
 js/analytics.js     Charts
+js/promos.js        Motivational banners on the main page (admins edit, saved in appData/promos)
 js/main.js          Auth + app bootstrap (must load last)
 firestore.rules     Firestore security rules (see below)
 storage.rules       Firebase Storage security rules (see below)

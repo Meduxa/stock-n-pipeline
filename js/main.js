@@ -18,6 +18,7 @@ function showApp(user, admin) {
 function showLogin() {
     if (unsubscribeLeads) { unsubscribeLeads(); unsubscribeLeads = null; }
     if (unsubscribeTasks) { unsubscribeTasks(); unsubscribeTasks = null; }
+    stopPromos();
     currentUser = null;
     isAdmin = false;
     document.getElementById('loginOverlay').style.display = 'flex';
@@ -117,6 +118,7 @@ if (!isLocalMode) {
         fetchTarget();
         loadLeadsFromFirebase();
         loadTasksFromFirebase();
+        loadPromos();
     });
 } else {
     showApp({ uid: "local_user_1", email: "demo@tbilisimedic.ge" }, true);
@@ -128,4 +130,5 @@ if (!isLocalMode) {
     renderPipeline();
     renderBacklog();
     updateUsersDatalist();
+    loadPromos();
 }
