@@ -23,6 +23,7 @@ js/history.js       Sales history browser
 js/contracts.js     Contract templates + Word export
 js/analytics.js     Charts
 js/promos.js        Motivational banners on the main page (admins edit, saved in appData/promos)
+js/notifications.js In-app notifications to a lead's owner (assigned / new comment / new file)
 js/main.js          Auth + app bootstrap (must load last)
 firestore.rules     Firestore security rules (see below)
 storage.rules       Firebase Storage security rules (see below)

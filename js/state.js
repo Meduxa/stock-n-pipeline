@@ -4,6 +4,7 @@
 let isLocalMode = firebaseConfig.apiKey === "YOUR_API_KEY";
 let db, auth, storage, currentUser = null;
 let isAdmin = false;
+let isSuperAdmin = false;
 let unsubscribeLeads = null;
 let unsubscribeTasks = null;
 

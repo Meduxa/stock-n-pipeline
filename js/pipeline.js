@@ -13,6 +13,30 @@ const STAGES = {
 };
 
 let leadsData = [];
+let leadPendingNotes = []; // ამ ფანჯარაში დამატებული კომენტარები — შენახვისას ლიდის მფლობელს ეცნობება
+
+/* ---------- დახურვის თარიღი ---------- */
+// დახურვის თარიღი (closedAt, YYYY-MM-DD) ავტომატურად იწერება „მოგებულში"/„წაგებულში" გადატანისას და იშლება ხელახლა გახსნისას.
+// ხედავს და ცვლის მხოლოდ სუპერ ადმინი — მაგ. თვის ბოლოს დაგვიანებით დახურული ლიდის სწორ თვეში დასაბრუნებლად.
+const CLOSED_STAGES = ['closed_won', 'closed_lost'];
+function isClosedStage(stage) { return CLOSED_STAGES.includes(stage); }
+
+function closeDateFields(prevStage, newStage) {
+    if (isClosedStage(newStage) && !isClosedStage(prevStage)) return { closedAt: localISODate() };
+    if (!isClosedStage(newStage) && isClosedStage(prevStage)) return { closedAt: null };
+    return {};
+}
+
+// თვე, რომელსაც ლიდი ეკუთვნის: დახურულისთვის — დახურვის თარიღი, დანარჩენისთვის — ბოლო ცვლილება.
+// ძველ დახურულ ლიდებს closedAt არ აქვთ — მათთვის, როგორც ადრე, ბოლო ცვლილების თარიღი.
+function leadMonthDate(l) {
+    return (isClosedStage(l.stage) && l.closedAt) || l.updatedAt || l.createdAt || '';
+}
+
+function formatDateDot(iso) {
+    const [y, m, d] = String(iso || '').slice(0, 10).split('-');
+    return d ? `${d}.${m}.${y}` : '';
+}
 
 function isModalOpen(id) {
     const el = document.getElementById(id);
@@ -88,7 +112,7 @@ function renderPipeline() {
 
     // დროის ფილტრი ვრცელდება ყველა ლიდზე
     if (monthVal) {
-        filteredLeads = filteredLeads.filter(l => (l.updatedAt || l.createdAt || '').startsWith(monthVal));
+        filteredLeads = filteredLeads.filter(l => leadMonthDate(l).startsWith(monthVal));
     }
 
     const today = localISODate();
@@ -127,6 +151,7 @@ function renderPipeline() {
                                 <span>${fileCount > 0 ? '📎 ' + fileCount + ' ფაილი' : ''}</span>
                             </div>
                             ${l.followUpDate ? `<div style="font-size:11px; margin-top:5px; padding-top:5px; border-top:1px dashed var(--border); color:${isOverdue ? '#ef4444' : '#1D9E75'}; font-weight:600;">🗓 Follow-up: ${escapeHtml(l.followUpDate)} ${isOverdue ? '<span class="overdue-badge">გადაცილებული</span>' : ''}</div>` : ''}
+                            ${isSuperAdmin && isClosedStage(stageKey) ? `<div class="lead-closed-at">📅 დახურვა: ${escapeHtml(formatDateDot(l.closedAt) || 'არ არის მითითებული')}</div>` : ''}
                             ${stageKey === 'closed_lost' && l.lostReason ? `
                             <div class="lead-lost-reason">
                                 <b>წაგების მიზეზი:</b> ${escapeHtml(l.lostReason)}
@@ -172,7 +197,7 @@ function dropLead(event, newStage) {
             text: `სტატუსი შეიცვალა (${STAGES[newStage].title})`,
             author: "სისტემა"
         }];
-        updateLeadInDB(leadId, { stage: newStage, updatedAt: new Date().toISOString(), history, ...lostFields });
+        updateLeadInDB(leadId, { stage: newStage, updatedAt: new Date().toISOString(), history, ...lostFields, ...closeDateFields(current.stage, newStage) });
     };
 
     // „წაგებულში" გადატანა მხოლოდ მიზეზის არჩევის შემდეგ; გაუქმებისას ლიდი თავის სვეტში რჩება
@@ -289,8 +314,13 @@ function openLeadModal(leadId = null) {
     document.getElementById('leadManagerSection').style.display = 'block';
     tempFiles = [];
     removedStoredPaths = [];
+    leadPendingNotes = [];
 
     const sourceLead = leadId ? leadsData.find(l => l.id === leadId) : null;
+    // დახურვის თარიღი: ძველ დახურულ ლიდს, რომელსაც ის არ აქვს, ბოლო ცვლილების დღე ეწერება (შენახვისას ჩაიწერება)
+    document.getElementById('leadClosedAt').value = sourceLead
+        ? (sourceLead.closedAt || (isClosedStage(sourceLead.stage) ? String(sourceLead.updatedAt || '').slice(0, 10) : ''))
+        : '';
     document.getElementById('leadDeleteBtn').style.display = isAdmin && sourceLead ? 'inline-block' : 'none';
 
     if (sourceLead) {
@@ -336,10 +366,20 @@ function openLeadModal(leadId = null) {
     }
     leadStagePrev = document.getElementById('leadStage').value;
     leadLostInfo = null;
+    updateClosedAtField();
+}
+
+// დახურვის თარიღის ველი ჩანს მხოლოდ სუპერ ადმინისთვის და მხოლოდ დახურულ სტატუსზე
+function updateClosedAtField() {
+    const closed = isClosedStage(document.getElementById('leadStage').value);
+    const input = document.getElementById('leadClosedAt');
+    if (closed && !input.value) input.value = localISODate();
+    document.getElementById('leadClosedAtSection').style.display = isSuperAdmin && closed ? 'block' : 'none';
 }
 
 function onLeadStageChange() {
     const select = document.getElementById('leadStage');
+    updateClosedAtField();
     if (select.value !== 'closed_lost') {
         leadStagePrev = select.value;
         leadLostInfo = null;
@@ -352,7 +392,7 @@ function onLeadStageChange() {
     }
     openLostReasonModal(
         info => { leadLostInfo = info; leadStagePrev = 'closed_lost'; },
-        () => { select.value = leadStagePrev; }
+        () => { select.value = leadStagePrev; updateClosedAtField(); }
     );
 }
 
@@ -488,6 +528,7 @@ function addLeadNote() {
         text: note,
         author: currentUser ? currentUser.email : 'Admin'
     });
+    leadPendingNotes.push(note);
     renderComments(currentEditingLead.history);
     document.getElementById('leadNote').value = '';
 }
@@ -520,6 +561,15 @@ async function saveLead() {
         data.lostComment = null;
     }
 
+    // დახურვის თარიღი ავტომატურად; სუპერ ადმინს შეუძლია ხელით შეცვალოს
+    const prevStage = id && currentEditingLead ? currentEditingLead.stage : null;
+    const prevClosedAt = id && currentEditingLead ? currentEditingLead.closedAt || null : null;
+    Object.assign(data, closeDateFields(prevStage, data.stage));
+    if (isSuperAdmin && isClosedStage(data.stage)) {
+        const closedAt = document.getElementById('leadClosedAt').value;
+        if (closedAt) data.closedAt = closedAt;
+    }
+
     const myEmail = currentUser ? currentUser.email : "";
     const customEmail = document.getElementById('leadManagerEmail').value.trim();
     if (customEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customEmail)) {
@@ -538,12 +588,22 @@ async function saveLead() {
     }
 
     if (id) {
-        data.history = currentEditingLead ? currentEditingLead.history : [];
+        data.history = currentEditingLead ? [...currentEditingLead.history] : [];
+        if (prevClosedAt && data.closedAt && data.closedAt !== prevClosedAt) {
+            data.history.push({ date: nowStamp(), text: `დახურვის თარიღი შეიცვალა: ${formatDateDot(prevClosedAt)} → ${formatDateDot(data.closedAt)}`, author: "სისტემა" });
+        }
     } else {
         data.userId = currentUser ? currentUser.uid : "local_user_1";
         data.history = [{ date: nowStamp(), text: "შეიქმნა ლიდი", author: "სისტემა" }];
         data.createdAt = data.updatedAt;
     }
+
+    // შეტყობინებები (გაიგზავნება წარმატებით შენახვის შემდეგ): მფლობელი, ახალი კომენტარები, ახალი ფაილები
+    const ownerBefore = id && currentEditingLead ? currentEditingLead.userEmail || null : null;
+    const finalOwner = transferTo || data.userEmail || ownerBefore;
+    const ownerChanged = !!finalOwner && String(finalOwner).toLowerCase() !== String(ownerBefore || '').toLowerCase();
+    const notesToNotify = [...leadPendingNotes];
+    const filesToNotify = tempFiles.filter(f => f.pending).map(f => f.name);
 
     if (isLocalMode) {
         data.files = tempFiles;
@@ -587,6 +647,9 @@ async function saveLead() {
         } else {
             deleteStoredFiles(removedStoredPaths);
         }
+        notifyLeadOwner({ id: leadId, clinic: data.clinic, product: data.product }, finalOwner,
+            { assigned: ownerChanged, notes: notesToNotify, files: filesToNotify });
+        leadPendingNotes = [];
         closeLeadModal();
     } catch (err) {
         deleteStoredFiles(uploadedPaths);
@@ -642,6 +705,7 @@ async function attachDocumentToLead({ inputId, printAreaId, filePrefix, amount, 
         updatedAt: new Date().toISOString()
     };
     updateLeadInDB(leadId, fields).then(() => {
+        notifyUser(lead.userEmail, 'file', lead, name);
         alert(successMsg);
         onDone();
     }, () => {

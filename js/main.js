@@ -5,6 +5,7 @@
 function showApp(user, admin) {
     currentUser = user;
     isAdmin = admin;
+    isSuperAdmin = admin && SUPER_ADMIN_EMAILS.includes(String(user.email || '').toLowerCase());
     setWelcomeMessage(user.email);
 
     document.getElementById('loginOverlay').style.display = 'none';
@@ -19,8 +20,10 @@ function showLogin() {
     if (unsubscribeLeads) { unsubscribeLeads(); unsubscribeLeads = null; }
     if (unsubscribeTasks) { unsubscribeTasks(); unsubscribeTasks = null; }
     stopPromos();
+    stopNotifications();
     currentUser = null;
     isAdmin = false;
+    isSuperAdmin = false;
     document.getElementById('loginOverlay').style.display = 'flex';
     document.getElementById('mainContainer').style.display = 'none';
     document.getElementById('welcomeMessage').style.display = 'none';
@@ -119,6 +122,7 @@ if (!isLocalMode) {
         loadLeadsFromFirebase();
         loadTasksFromFirebase();
         loadPromos();
+        loadNotifications();
     });
 } else {
     showApp({ uid: "local_user_1", email: "demo@tbilisimedic.ge" }, true);

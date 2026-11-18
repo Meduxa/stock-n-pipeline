@@ -50,6 +50,24 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Notifications (js/notifications.js): anyone signed in may send one in their own name;
+    // only the recipient can read it, mark it read, or delete it.
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    match /notifications/{notificationId} {
+      allow read, delete: if signedIn() && resource.data.to == myEmail();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['to', 'from', 'type', 'leadId', 'leadName', 'text', 'createdAt', 'read'])
+        && request.resource.data.from == myEmail()
+        && request.resource.data.to is string
+        && request.resource.data.type in ['assigned', 'comment', 'file']
+        && request.resource.data.read == false;
+      allow update: if signedIn() && resource.data.to == myEmail()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

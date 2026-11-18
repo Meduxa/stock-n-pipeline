@@ -24,7 +24,8 @@ function renderAnalytics() {
     // თვის ფილტრი
     if (monthVal) {
         filteredLeads = filteredLeads.filter(l => {
-            const targetDate = l.createdAt || l.updatedAt || '';
+            // დახურული ლიდი — დახურვის თვეში (სუპერ ადმინს შეუძლია შეცვალოს), დანარჩენი — შექმნის თვეში
+            const targetDate = (isClosedStage(l.stage) && l.closedAt) || l.createdAt || l.updatedAt || '';
             return targetDate.startsWith(monthVal);
         });
     }

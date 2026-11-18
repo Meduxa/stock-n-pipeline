@@ -17,6 +17,8 @@ const firebaseConfig = {
 // UI-ში ადმინის ფუნქციების ჩვენება. ⚠️ ეს მხოლოდ ინტერფეისს მართავს —
 // იგივე სია უნდა იყოს firestore.rules-სა და storage.rules-ში, წინააღმდეგ შემთხვევაში დაცვა არ მუშაობს.
 const ADMIN_EMAILS = ["levan.medoshvili@gmail.com", "tornike.a@tbilisimedic.ge", "beqa.b@tbilisimedic.ge"];
+// სუპერ ადმინი: ლიდის დახურვის თარიღის ნახვა და შეცვლა (თვეში სწორად მოსახვედრად)
+const SUPER_ADMIN_EMAILS = ["levan.medoshvili@gmail.com"];
 
 const STORAGE_BASE_URL = "https://firebasestorage.googleapis.com/v0/b/stockpipeline-2c77b.firebasestorage.app/o/products%2F";
 const storageUrl = fileName => `${STORAGE_BASE_URL}${encodeURIComponent(fileName)}?alt=media`;

@@ -33,6 +33,7 @@
     <script defer src="js/contracts.js"></script>
     <script defer src="js/analytics.js"></script>
     <script defer src="js/promos.js"></script>
+    <script defer src="js/notifications.js"></script>
     <script defer src="js/main.js"></script>
 </head>
 <body>
@@ -49,6 +50,7 @@
     </form>
 </div>
 
+<div class="notif-toasts" id="notifToasts"></div>
 <div class="container" id="mainContainer" style="display:none;">
 
     <!-- Datalist For Client Search & Users -->
@@ -103,6 +105,16 @@
         <button class="btn-calc" style="background:#0ea5e9; margin-left:10px;" onclick="openHistoryModal()">📈 რეალიზაციის ისტორია</button>
         <button class="btn-calc" style="background:#16a34a;" onclick="openExportModal()">📥 ექსპორტი</button>
         <button class="btn-calc" style="background:#4f46e5; margin-left:10px;" onclick="openAnalytics()">📈 ანალიტიკა</button>
+        <span class="notif-wrapper">
+            <button class="btn-calc notif-bell" onclick="toggleNotifications(event)" title="შეტყობინებები">🔔<span class="notif-badge" id="notifBadge" style="display:none;">0</span></button>
+            <div class="notif-panel" id="notifPanel" style="display:none;">
+                <div class="notif-panel-head">
+                    <span>🔔 შეტყობინებები</span>
+                    <button type="button" onclick="markAllNotificationsRead(event)">ყველა წაკითხულია</button>
+                </div>
+                <div id="notifList"></div>
+            </div>
+        </span>
         <button class="btn-calc" style="background:#ef4444;" onclick="handleLogout()">🚪 გასვლა</button>
 
         <div class="margin-controls">
@@ -286,6 +298,10 @@
                     <option value="closed_won">✅ მოგებული (გაყიდული)</option>
                     <option value="closed_lost">❌ წაგებული</option>
                 </select>
+            </div>
+            <div class="lead-detail-section" id="leadClosedAtSection" style="display:none;">
+                <label>📅 დახურვის თარიღი (ჩანს მხოლოდ სუპერ ადმინს)</label>
+                <input type="date" id="leadClosedAt">
             </div>
             <div class="lead-detail-section">
                 <label>📁 ფაილის მიბმა (PDF / Excel)</label>
