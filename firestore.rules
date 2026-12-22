@@ -34,19 +34,33 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Leads and tasks: admins see everything; managers only their own.
+    // People @-mentioned in a lead's or task's comments (js/mentions.js). Emails are stored lower-case.
+    function mentioned() {
+      return signedIn() && myEmail() in resource.data.mentions;
+    }
+
+    // A mentioned person may only add comments (and mention others): every other field stays as it was,
+    // and nothing already in the comment or mention list can be removed.
+    function mentionReply(listField) {
+      return mentioned()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([listField, 'mentions'])
+        && request.resource.data[listField].hasAll(resource.data.get(listField, []))
+        && request.resource.data.mentions.hasAll(resource.data.mentions);
+    }
+
+    // Leads and tasks: admins see everything; managers their own and those they were mentioned in.
     // Managers may hand their own lead to another user (and then lose access to it); tasks cannot be reassigned.
     match /leads/{leadId} {
-      allow read: if isAdmin() || ownsExisting();
+      allow read: if isAdmin() || ownsExisting() || mentioned();
       allow create: if isAdmin() || ownsNew();
-      allow update: if isAdmin() || ownsExisting();
+      allow update: if isAdmin() || ownsExisting() || mentionReply('history');
       allow delete: if isAdmin();
     }
 
     match /tasks/{taskId} {
-      allow read: if isAdmin() || ownsExisting();
+      allow read: if isAdmin() || ownsExisting() || mentioned();
       allow create: if isAdmin() || ownsNew();
-      allow update: if isAdmin() || (ownsExisting() && ownsNew());
+      allow update: if isAdmin() || (ownsExisting() && ownsNew()) || mentionReply('comments');
       allow delete: if isAdmin();
     }
 
@@ -59,13 +73,30 @@ service cloud.firestore {
     match /notifications/{notificationId} {
       allow read, delete: if signedIn() && resource.data.to == myEmail();
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['to', 'from', 'type', 'leadId', 'leadName', 'text', 'createdAt', 'read'])
+        && request.resource.data.keys().hasOnly(['to', 'from', 'type', 'leadId', 'taskId', 'leadName', 'text', 'createdAt', 'read'])
         && request.resource.data.from == myEmail()
         && request.resource.data.to is string
-        && request.resource.data.type in ['assigned', 'comment', 'file']
+        && request.resource.data.type in ['assigned', 'comment', 'file', 'mention']
         && request.resource.data.read == false;
       allow update: if signedIn() && resource.data.to == myEmail()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+
+    // Key customers (js/companies.js): the whole team reads and fills them in; only admins delete a company.
+    // History entries are changed or removed only by their author or an admin.
+    match /companies/{companyId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.createdBy == request.auth.token.email;
+      allow update: if signedIn() && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isAdmin();
+
+      match /events/{eventId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.author == request.auth.token.email;
+        allow update: if signedIn() && request.resource.data.author == resource.data.author
+          && (isAdmin() || resource.data.author == request.auth.token.email);
+        allow delete: if isAdmin() || (signedIn() && resource.data.author == request.auth.token.email);
+      }
     }
 
     match /{document=**} {

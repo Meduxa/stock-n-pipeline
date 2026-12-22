@@ -224,6 +224,20 @@ function numToWordsGE(num) {
     return res.trim();
 }
 
+// ხატულა index.html-ის სპრაიტიდან
+function icon(name) {
+    return `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+}
+
+// სათაური წინა emoji-ს გარეშე — ბაზაში და ისტორიაში სათაურები უცვლელია, მხოლოდ ეკრანზე იცვლება
+function plainTitle(title) {
+    return String(title || '').replace(/^[^\p{L}\p{N}]+/u, '');
+}
+
+// ეკრანის პარამეტრები ამ ბრაუზერში (მენიუს მდგომარეობა და ა.შ.); დაბლოკილ localStorage-ს აპლიკაცია არ უნდა შეაჩეროს
+function savePref(key, value) { try { localStorage.setItem(key, value); } catch (err) { /* არ ინახება */ } }
+function readPref(key) { try { return localStorage.getItem(key); } catch (err) { return null; } }
+
 function setWelcomeMessage(email) {
     if(!email) return;
     let namePart = email.split('@')[0];

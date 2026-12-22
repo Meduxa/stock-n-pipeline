@@ -15,12 +15,8 @@ let tempTaskFiles = [];
 let tempChecklist = [];
 
 function openBacklog() {
-    document.getElementById('backlogModal').style.display = 'flex';
+    showView('backlog');
     renderBacklog();
-}
-
-function closeBacklog() {
-    document.getElementById('backlogModal').style.display = 'none';
 }
 
 function loadTasksFromFirebase() {
@@ -49,6 +45,8 @@ function loadTasksFromFirebase() {
 
 function renderBacklog() {
     if(isLocalMode) tasksData = localTasks;
+    updateNavBadges();
+    refreshDashboard();
     if (!isModalOpen('backlogModal')) return; // დამალულ დაფას ყოველ snapshot-ზე არ ვხატავთ
     const board = document.getElementById('taskBoard');
     let html = '';
@@ -70,10 +68,10 @@ function renderBacklog() {
 
         html += `
             <div class="kanban-col" ondragover="allowDropTask(event)" ondragleave="removeColHighlight(event)" ondrop="dropTask(event, '${stageKey}')">
-                <div class="col-header" style="border-bottom-color: ${TASK_STAGES[stageKey].color};">
-                    <div style="display:flex; justify-content: space-between; align-items:center;">
-                        <span>${TASK_STAGES[stageKey].title}</span>
-                        <span class="col-count" style="background:${TASK_STAGES[stageKey].color}">${stageTasks.length}</span>
+                <div class="col-header" style="--stage: ${TASK_STAGES[stageKey].color};">
+                    <div class="col-title">
+                        <span>${plainTitle(TASK_STAGES[stageKey].title)}</span>
+                        <span class="col-count">${stageTasks.length}</span>
                     </div>
                 </div>
                 <div class="kanban-cards">
@@ -87,20 +85,20 @@ function renderBacklog() {
 
                         return `
                         <div class="task-card priority-${prio}" draggable="true" ondragstart="dragTask(event, ${jsArg(t.id)})" onclick="openTaskModal(${jsArg(t.id)})">
-                            ${isAdmin ? `<div style="font-size:10.5px; color:#3b82f6; margin-bottom:6px; font-weight:600;">👤 ${escapeHtml(t.userEmail || 'უცნობი')}</div>` : ''}
+                            ${isAdmin ? `<div class="card-owner">${icon('user')}${escapeHtml(t.userEmail || 'უცნობი')}</div>` : ''}
 
                             <div class="task-badges">
-                                <span class="task-tag ${tagClass}">${TAG_NAMES[t.tag] || TAG_NAMES['gen']}</span>
-                                <span class="task-tag prio-${prio}">${PRIORITY_NAMES[prio]}</span>
+                                <span class="task-tag ${tagClass}">${plainTitle(TAG_NAMES[t.tag] || TAG_NAMES['gen'])}</span>
+                                <span class="task-tag prio-${prio}">${plainTitle(PRIORITY_NAMES[prio])}</span>
                             </div>
 
                             <div class="task-title">${escapeHtml(t.title || 'უცნობი ტასკი')}</div>
 
-                            ${t.dueDate ? `<div class="task-due ${isOverdue ? 'overdue' : ''}">📅 ვადა: ${escapeHtml(t.dueDate)} ${isOverdue ? '<span class="overdue-badge">გადაცილებული</span>' : ''}</div>` : ''}
+                            ${t.dueDate ? `<div class="task-due ${isOverdue ? 'overdue' : ''}">${icon('calendar')}${escapeHtml(formatDateDot(t.dueDate))} ${isOverdue ? '<span class="overdue-badge">გადაცილებული</span>' : ''}</div>` : ''}
 
                             <div class="task-meta">
-                                <span>${totalCheck > 0 ? `✅ ${checkedCount}/${totalCheck}` : ''}</span>
-                                <span>${fileCount > 0 ? '📎 ' + fileCount : ''}</span>
+                                <span>${totalCheck > 0 ? `${icon('check')}${checkedCount}/${totalCheck}` : ''}</span>
+                                <span>${fileCount > 0 ? icon('clip') + fileCount : ''}</span>
                             </div>
                         </div>
                         `;
@@ -159,8 +157,10 @@ function openTaskModal(taskId = null) {
         document.getElementById('taskManagerSection').style.display = 'none';
     }
 
-    currentEditingTask = taskId ? tasksData.find(t => t.id === taskId) : null;
-    document.getElementById('taskDeleteBtn').style.display = isAdmin && currentEditingTask ? 'inline-block' : 'none';
+    currentEditingTask = taskId ? findTask(taskId) : null;
+    // სხვისი ტასკი, რომელზეც მომნიშნეს: მხოლოდ კითხვა და კომენტარი
+    const guest = isGuestOf(currentEditingTask);
+    document.getElementById('taskDeleteBtn').style.display = isAdmin && currentEditingTask ? 'inline-flex' : 'none';
     if (currentEditingTask) {
         document.getElementById('taskModalTitle').innerText = "ტასკის რედაქტირება";
         document.getElementById('taskId').value = taskId;
@@ -204,6 +204,7 @@ function openTaskModal(taskId = null) {
         renderTaskFiles();
         renderChecklist();
     }
+    setDrawerReadOnly('taskModal', guest, ['taskCommentInput']);
     renderTaskComments();
 }
 
@@ -363,7 +364,7 @@ function commentColor(author) {
 function renderTaskComments() {
     const box = document.getElementById('taskCommentsBox');
     // ყოველთვის უახლესი ვერსია ბაზიდან — სხვა მომხმარებლების კომენტარები ფანჯრის ღიად ყოფნისასაც ჩანს
-    const task = currentEditingTask && (tasksData.find(t => t.id === currentEditingTask.id) || currentEditingTask);
+    const task = currentEditingTask && (findTask(currentEditingTask.id) || currentEditingTask);
     const comments = (task && task.comments) || [];
     if (!comments.length) {
         box.innerHTML = '<span style="font-size:12px; color:#94a3b8">კომენტარები არ არის...</span>';
@@ -377,7 +378,7 @@ function renderTaskComments() {
                 <b>${escapeHtml(c.author || 'უცნობი მომხმარებელი')}</b>
                 <span>${escapeHtml(c.date)}</span>
             </div>
-            <div class="task-comment-text">${escapeHtml(c.text)}</div>
+            <div class="task-comment-text">${mentionTextHtml(c.text)}</div>
         </div>`;
     }).reverse().join('');
 }
@@ -398,12 +399,18 @@ function addTaskComment() {
         author: currentUser ? currentUser.email : 'Admin',
         date: nowStamp()
     };
-    const taskId = currentEditingTask.id;
+    const task = currentEditingTask;
+    const taskId = task.id;
+    const mentions = findMentions(text);
+    const fields = { comments: firebase.firestore.FieldValue.arrayUnion(comment) };
+    // მონიშნულებს ტასკის გახსნა და კომენტარის დაწერა შეეძლებათ (firestore.rules → mentions)
+    if (mentions.length) fields.mentions = firebase.firestore.FieldValue.arrayUnion(...mentions);
     const write = isLocalMode
         ? updateTaskInDB(taskId, { comments: [...((localTasks.find(t => t.id === taskId) || {}).comments || []), comment] })
-        : db.collection("tasks").doc(taskId).update({ comments: firebase.firestore.FieldValue.arrayUnion(comment) });
+        : db.collection("tasks").doc(taskId).update(fields);
     write.then(() => {
         input.value = '';
         renderTaskComments();
+        mentions.forEach(email => notifyUser(email, 'mention', { taskId, title: task.title }, text));
     }, reportSaveError);
 }

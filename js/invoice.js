@@ -1,6 +1,8 @@
 /* ==========================================
    📄 ინვოისი / კომერციული შეთავაზება
-   პროდუქტი ემატება სტოკიდან (კოდით ან სახელით) ან ხელით — ნებისმიერი კოდით, სტოკის გარეშეც
+   ერთ დოკუმენტში შეიძლება იყოს სტოკის პროდუქტი, კატალოგის პროდუქტი (js/catalog.js)
+   და ხელით დამატებული — ნებისმიერი კოდით. ჩანაწერის source: stock | catalog | custom.
+   „მიწოდება“ სვეტი კლიენტს აჩვენებს, რომელი პროდუქტია სტოკში და რომელს რა ვადა სჭირდება.
    ========================================== */
 let calcTotal = 0; // დოკუმენტის ჯამი რიცხვად — ლიდზე მიბმისას ეკრანის ტექსტს აღარ ვპარსავთ
 
@@ -43,7 +45,7 @@ function requireInvoiceDocType() {
 }
 
 function openInvoice() {
-    document.getElementById('invoiceModal').style.display = 'flex';
+    showView('invoice');
     document.getElementById('invDate').innerText = new Date().toLocaleDateString('ka-GE');
     document.getElementById('invNumber').innerText = generateInvoiceNumber();
     // აბსოლუტური ბმული, რომ ლიდზე მიმაგრებულ ასლშიც (სხვა დომენიდან გახსნისას) ჩაიტვირთოს
@@ -51,34 +53,48 @@ function openInvoice() {
     document.getElementById('invDocType').value = '';
     updateInvoiceDocType();
     document.getElementById('invDocType').classList.remove('invalid');
+    loadCatalog(); // ძიებაში კატალოგიც ჩანს
     renderCalc();
 }
 
-function closeInvoice() { document.getElementById('invoiceModal').style.display = 'none'; }
+// დოკუმენტის ლიდზე მიბმის შემდეგ
+function closeInvoice() { openPipeline(); }
 
 function handleInvoiceSearch() {
     const q = document.getElementById('invoiceLiveSearch').value.toLowerCase().trim();
     const resBox = document.getElementById('invoiceSearchResults');
     if (!q) { resBox.style.display = 'none'; return; }
 
-    const matches = DATA.filter(p => p.enabled && (p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q))).slice(0, 10);
+    const has = v => String(v || '').toLowerCase().includes(q);
+    const stock = DATA.filter(p => p.enabled && (has(p.name) || has(p.code))).slice(0, 8);
+    const catalog = catalogProducts.filter(p => [p.name, p.brand, p.model].some(has)).slice(0, 8);
 
-    if (matches.length === 0) {
-        resBox.innerHTML = '<div style="padding:10px; font-size:13px; color:#94a3b8;">სტოკში ვერ მოიძებნა — შეიყვანეთ დასახელება და დააჭირეთ „დამატებას“</div>';
+    if (!stock.length && !catalog.length) {
+        const where = catalogState === 'loading' ? 'სტოკში ვერ მოიძებნა (კატალოგი ჯერ იტვირთება)' : 'სტოკსა და კატალოგში ვერ მოიძებნა';
+        resBox.innerHTML = `<div style="padding:10px; font-size:13px; color:#94a3b8;">${where} — შეიყვანეთ დასახელება და დააჭირეთ „დამატებას“</div>`;
         resBox.style.display = 'block';
         return;
     }
 
     const margin = currentMargin();
-    resBox.innerHTML = matches.map(p => `
-        <div class="search-item" onclick="addFromLiveSearch(${jsArg(p.code)})">
+    const row = (onclick, tag, title, details) => `
+        <div class="search-item" onclick="${onclick}">
             <div class="search-item-info">
-                <span style="font-weight:600; color:var(--text-dark);">#${escapeHtml(p.code)} - ${escapeHtml(p.name)}</span>
-                <span style="font-size:11px; color:var(--text-light);">ბრენდი: ${escapeHtml(p.brand)} | ნაშთი: ${p.qty}ც | ფასი: ${formatLari(retailPrice(p.cost, margin))} ₾</span>
+                <span style="font-weight:600; color:var(--text-dark);">${tag}${title}</span>
+                <span style="font-size:11px; color:var(--text-light);">${details}</span>
             </div>
-            <span style="color:white; background:var(--primary); width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-weight:bold;">+</span>
-        </div>
-    `).join('');
+            <span style="color:white; background:var(--primary); width:24px; height:24px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:50%; font-weight:bold;">+</span>
+        </div>`;
+    resBox.innerHTML = stock.map(p => row(
+        `addFromLiveSearch(${jsArg(p.code)})`, '<span class="src-tag stock">სტოკი</span>',
+        `#${escapeHtml(p.code)} - ${escapeHtml(p.name)}`,
+        `ბრენდი: ${escapeHtml(p.brand)} | ნაშთი: ${p.qty}ც | ფასი: ${formatLari(retailPrice(p.cost, margin))} ₾`
+    )).join('') + catalog.map(p => row(
+        `addFromCatalog(${jsArg(p.id)})`, '<span class="src-tag">კატალოგი</span>',
+        escapeHtml(p.name),
+        [CATALOG_CATEGORIES[p.category], brandModel(p), p.priceGel > 0 ? formatLariInt(p.priceGel) + ' ₾' : (p.priceUsd > 0 ? '$' + formatLariInt(p.priceUsd) : ''), catalogDelivery(p) ? 'მიწოდება: ' + catalogDelivery(p) : '']
+            .filter(Boolean).map(escapeHtml).join(' | ')
+    )).join('');
     resBox.style.display = 'block';
 }
 
@@ -90,6 +106,12 @@ function clearInvoiceInputs() {
 
 function addFromLiveSearch(code) {
     addToCalc(code);
+    clearInvoiceInputs();
+}
+
+function addFromCatalog(id) {
+    const product = catalogProducts.find(p => p.id === id);
+    if (product) pushCalcItem(catalogCalcItem(product));
     clearInvoiceInputs();
 }
 
@@ -118,6 +140,8 @@ function pushCalcItem(item) {
 function stockCalcItem(product) {
     return {
         code: product.code,
+        source: 'stock',
+        delivery: IN_STOCK_LABEL,
         name: product.name,
         brand: product.brand !== '-' ? product.brand : '',
         model: product.model || '',
@@ -152,6 +176,8 @@ function addCustomItem() {
         const aux = lookupAux(code);
         pushCalcItem({
             code,
+            source: 'custom',
+            delivery: '-',
             name: name || "-",
             brand: '',
             model: '',
@@ -175,18 +201,22 @@ function updateCalcQty(code, delta) {
 
 function updateCustomPrice(code, newPrice) {
     const item = findCalcItem(code);
-    if (item) item.price = Math.round(parseFloat(newPrice)) || 0;
+    if (item) { item.price = Math.round(parseFloat(newPrice)) || 0; item.priceUsd = null; }
     renderCalc();
 }
 
 function updateUsdPrice(code, newUsdPrice) {
     const item = findCalcItem(code);
-    if (item) item.price = Math.round((parseFloat(newUsdPrice) || 0) * currentUsdRate);
+    if (item) {
+        // აკრეფილი $ ფასი ზუსტად რჩება; ₾ კურსით გადაითვლება
+        item.priceUsd = Math.round(parseFloat(newUsdPrice)) || null;
+        item.price = Math.round((parseFloat(newUsdPrice) || 0) * currentUsdRate);
+    }
     renderCalc();
 }
 
-// დასახელება / ბრენდი / მოდელი — მხოლოდ ამ დოკუმენტში იცვლება, სტოკის პროდუქტი უცვლელი რჩება
-const EDITABLE_FIELD_FALLBACK = { name: '-', brand: '', model: '' };
+// ტექსტური ველები მხოლოდ ამ დოკუმენტში იცვლება — სტოკისა და კატალოგის პროდუქტი უცვლელი რჩება
+const EDITABLE_FIELD_FALLBACK = { name: '-', brand: '', model: '', features: '-', delivery: '-', country: '-', warranty: '-' };
 
 function updateItemField(code, field, el) {
     const item = findCalcItem(code);
@@ -197,8 +227,16 @@ function updateItemField(code, field, el) {
     renderCalc();
 }
 
-function editableFieldHtml(code, field, value, placeholder, style = '') {
-    return `<div class="editable-text" contenteditable="true" data-placeholder="${escapeHtml(placeholder)}" title="შეცვლა (მხოლოდ ამ დოკუმენტში)" style="${style}" onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }" onblur="updateItemField(${code}, '${field}', this)">${escapeHtml(value)}</div>`;
+// multiline: Enter ახალ ხაზს ამატებს (მახასიათებლები); სხვა ველებში Enter ასრულებს რედაქტირებას
+function editableFieldHtml(code, field, value, placeholder, style = '', multiline = false) {
+    const enter = multiline ? '' : ` onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }"`;
+    return `<div class="editable-text" contenteditable="true" data-placeholder="${escapeHtml(placeholder)}" title="შეცვლა (მხოლოდ ამ დოკუმენტში)" style="${multiline ? 'white-space:pre-wrap; ' : ''}${style}"${enter} onblur="updateItemField(${code}, '${field}', this)">${escapeHtml(value || '')}</div>`;
+}
+
+// ეკრანზე (PDF-ში არა): სტოკის პროდუქტი, რომლის ნაშთი ინვოისის რაოდენობაზე ნაკლებია
+function stockWarningHtml(item, product) {
+    if (item.source === 'catalog' || !product || item.qty <= product.qty) return '';
+    return `<div class="hide-on-pdf stock-warn" role="note">სტოკში მხოლოდ ${product.qty} ც. — მიუთითეთ ვადა</div>`;
 }
 
 function removeCalcItem(code) { calcItems = calcItems.filter(i => i.code !== code); renderCalc(); }
@@ -208,7 +246,7 @@ function renderCalc() {
     calcTotal = 0;
 
     if (calcItems.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="13" style="text-align: center; padding: 30px; color: var(--text-light);">დოკუმენტი ცარიელია. დაამატეთ პროდუქტი.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="14" style="text-align: center; padding: 30px; color: var(--text-light);">დოკუმენტი ცარიელია. დაამატეთ პროდუქტი.</td></tr>';
         document.getElementById('calcTotalRetail').innerText = '0 ₾';
         return;
     }
@@ -218,22 +256,24 @@ function renderCalc() {
         const price = item.price > 0 ? Math.round(item.price) : 0;
         const rowTotal = price * item.qty;
         calcTotal += rowTotal;
-        const usdPrice = price > 0 ? Math.round(price / currentUsdRate) : 0;
-        const product = findProduct(item.code);
+        const usdPrice = item.priceUsd > 0 ? item.priceUsd : (price > 0 ? Math.round(price / currentUsdRate) : 0);
+        const isCatalog = item.source === 'catalog';
+        const product = isCatalog ? null : findProduct(item.code);
 
         return `
             <tr>
-                <td>${productImageHtml(item.code)}</td>
-                <td class="hide-on-pdf" style="font-weight: 600;">#${escapeHtml(item.code)}</td>
+                <td>${isCatalog ? `<div class="prod-img-box">${catalogPhotoHtml(item.photo)}</div>` : productImageHtml(item.code)}</td>
+                <td class="hide-on-pdf" style="font-weight: 600;">${isCatalog ? '<span class="src-tag">კატალოგი</span>' : '#' + escapeHtml(item.code)}</td>
                 <td>${editableFieldHtml(code, 'name', item.name, 'დასახელება', 'font-weight: 600;')}</td>
                 <td>${editableFieldHtml(code, 'brand', item.brand, 'ბრენდი')}${editableFieldHtml(code, 'model', item.model, 'მოდელი', 'font-size:11px; color:#64748b; margin-top:3px;')}</td>
-                <td class="text-left" style="font-size:12px; line-height: 1.4;">${escapeHtml(item.features)}</td>
+                <td class="text-left">${editableFieldHtml(code, 'features', item.features, 'მახასიათებლები', 'font-size:12px; line-height:1.4;', true)}</td>
                 <td><input type="number" class="editable-price" value="${price > 0 ? price : ''}" placeholder="ფასი" step="1" onchange="updateCustomPrice(${code}, this.value)"></td>
                 <td><div style="display:flex; align-items:center; justify-content:center; gap:2px;"><span style="color: #64748b; font-weight: 600;">$</span><input type="number" class="editable-price" style="color:#64748b; border-color:#cbd5e1;" value="${usdPrice > 0 ? usdPrice : ''}" step="1" onchange="updateUsdPrice(${code}, this.value)"></div></td>
                 <td><div class="qty-controls"><button class="qty-btn hide-on-pdf" onclick="updateCalcQty(${code}, -1)">-</button><span class="qty-val">${item.qty}</span><button class="qty-btn hide-on-pdf" onclick="updateCalcQty(${code}, 1)">+</button></div></td>
                 <td style="font-weight: 700;">${formatLariInt(rowTotal)}</td>
-                <td style="font-size:12px;">${escapeHtml(item.country || '-')}</td>
-                <td style="font-size:12px;">${escapeHtml(item.warranty || '-')}</td>
+                <td>${editableFieldHtml(code, 'delivery', item.delivery || '-', 'ვადა', 'font-size:12px;')}${stockWarningHtml(item, product)}</td>
+                <td>${editableFieldHtml(code, 'country', item.country || '-', 'ქვეყანა', 'font-size:12px;')}</td>
+                <td>${editableFieldHtml(code, 'warranty', item.warranty || '-', 'გარანტია', 'font-size:12px;')}</td>
                 ${marginCellHtml(product ? price : 0, product ? product.cost : 0)}
                 <td class="hide-on-pdf"><button class="calc-remove-btn" onclick="removeCalcItem(${code})" title="წაშლა">✕</button></td>
             </tr>
@@ -243,9 +283,11 @@ function renderCalc() {
     document.getElementById('calcTotalRetail').innerText = formatLariInt(calcTotal) + ' ₾';
 }
 
-function generatePDF() {
+async function generatePDF() {
     if (calcItems.length === 0) { alert("დოკუმენტი ცარიელია!"); return; }
     const type = requireInvoiceDocType();
     if (!type) return;
+    // ბეჭდვამდე ფოტოები ჩატვირთული უნდა იყოს, თორემ PDF-ში ცარიელი ადგილი დარჩება
+    await Promise.all([...document.querySelectorAll('#invoicePrintArea img')].map(img => img.decode().catch(() => {})));
     printDocument('printing-invoice', type.pdfPrefix + "_" + document.getElementById('invNumber').innerText);
 }

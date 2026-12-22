@@ -41,10 +41,18 @@ async function fetchAppData() {
 
         if (CLIENTS.length > 0) setStatus('clientUploadStatus', `✅ ჩაიტვირთა ${CLIENTS.length} კონტრაგენტი ბაზიდან.`);
         if (Object.keys(AUX_DATA).length > 0) setStatus('auxUploadStatus', `✅ მახასიათებლები ჩატვირთულია ბაზიდან.`);
+        refreshDataViews();
     } catch (err) {
         console.error("Error fetching data: ", err);
         document.getElementById('productContainer').innerHTML = '<p style="text-align:center; padding:50px; color:#ef4444;">მონაცემების ჩატვირთვა ვერ მოხერხდა. შეამოწმეთ ინტერნეტ კავშირი და განაახლეთ გვერდი.</p>';
     }
+}
+
+// ღია გვერდის განახლება, როცა მონაცემები ჩაიტვირთა ან შეიცვალა
+function refreshDataViews() {
+    refreshDashboard();
+    refreshCompanies();
+    if (isModalOpen('historyModal')) renderHistory();
 }
 
 function renderClientsDatalist() {
@@ -110,6 +118,7 @@ function saveTarget() {
 }
 
 function updateProgressBar() {
+    refreshDashboard();
     const bar = document.getElementById('progressBar');
     const text = document.getElementById('targetText');
     if (monthlyTarget === 0) {

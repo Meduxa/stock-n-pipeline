@@ -1,20 +1,17 @@
 /* ==========================================
    📈 ANALYTICS & CHARTS LOGIC
    ========================================== */
+const CHART_COLORS = { won: '#8b0088', open: '#9b6bff', lost: '#f47230' };
 let conversionChartInstance = null;
 let managerChartInstance = null;
 
 function openAnalytics() {
-    document.getElementById('analyticsModal').style.display = 'flex';
+    showView('analytics');
     // დეფოლტად ვირჩევთ მიმდინარე თვეს, თუ არ არის არჩეული
     if (!document.getElementById('analyticsMonthFilter').value) {
         document.getElementById('analyticsMonthFilter').value = localISOMonth();
     }
     renderAnalytics();
-}
-
-function closeAnalytics() {
-    document.getElementById('analyticsModal').style.display = 'none';
 }
 
 function renderAnalytics() {
@@ -41,11 +38,11 @@ function renderAnalytics() {
 
     // ზედა შემაჯამებელი ბლოკის განახლება
     document.getElementById('analyticsSummary').innerHTML = `
-        <div class="summary-card" style="flex:1"><div class="summary-val">${totalLeads}</div><div class="summary-label">ახალი ლიდი თვეში</div></div>
-        <div class="summary-card" style="flex:1"><div class="summary-val" style="color:#1D9E75;">${wonLeads.length}</div><div class="summary-label">მოგებული (რაოდ.)</div></div>
-        <div class="summary-card" style="flex:1"><div class="summary-val" style="color:#ef4444;">${lostLeads.length}</div><div class="summary-label">წაგებული (რაოდ.)</div></div>
-        <div class="summary-card" style="flex:1"><div class="summary-val" style="color:#3b82f6;">${totalAmount.toLocaleString('ka-GE')} ₾</div><div class="summary-label">ჯამური პოტენციალი</div></div>
-        <div class="summary-card" style="flex:1"><div class="summary-val" style="color:#1D9E75;">${wonAmount.toLocaleString('ka-GE')} ₾</div><div class="summary-label">მოგებული თანხა</div></div>
+        ${figureHtml('ახალი ლიდი თვეში', totalLeads)}
+        ${figureHtml('მოგებული (რაოდ.)', wonLeads.length)}
+        ${figureHtml('წაგებული (რაოდ.)', lostLeads.length)}
+        ${figureHtml('ჯამური პოტენციალი', totalAmount.toLocaleString('ka-GE') + ' ₾')}
+        ${figureHtml('მოგებული თანხა', wonAmount.toLocaleString('ka-GE') + ' ₾')}
     `;
 
     // 2. კონვერსიის ჩარტი (Doughnut)
@@ -54,11 +51,12 @@ function renderAnalytics() {
     conversionChartInstance = new Chart(convCtx, {
         type: 'doughnut',
         data: {
-            labels: ['✅ მოგებული', '❌ წაგებული', '⏳ პროცესში'],
+            labels: ['მოგებული', 'წაგებული', 'პროცესში'],
             datasets: [{
                 data: [wonLeads.length, lostLeads.length, activeLeadsCount],
-                backgroundColor: ['#1D9E75', '#ef4444', '#3b82f6'],
-                borderWidth: 1
+                backgroundColor: [CHART_COLORS.won, CHART_COLORS.lost, CHART_COLORS.open],
+                borderWidth: 2,
+                borderColor: '#fff'
             }]
         },
         options: {
@@ -98,9 +96,9 @@ function renderAnalytics() {
         data: {
             labels: labels,
             datasets: [
-                { label: 'მოგებული', data: wonData, backgroundColor: '#1D9E75' },
-                { label: 'პროცესში', data: pipeData, backgroundColor: '#3b82f6' },
-                { label: 'წაგებული', data: lostData, backgroundColor: '#ef4444' }
+                { label: 'მოგებული', data: wonData, backgroundColor: CHART_COLORS.won },
+                { label: 'პროცესში', data: pipeData, backgroundColor: CHART_COLORS.open },
+                { label: 'წაგებული', data: lostData, backgroundColor: CHART_COLORS.lost }
             ]
         },
         options: {

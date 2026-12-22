@@ -4,13 +4,9 @@
 const HISTORY_DISPLAY_LIMIT = 300;
 
 function openHistoryModal() {
-    document.getElementById('historyModal').style.display = 'flex';
+    showView('history');
     document.getElementById('historySearch').value = '';
     renderHistory();
-}
-
-function closeHistoryModal() {
-    document.getElementById('historyModal').style.display = 'none';
 }
 
 // ძიების ინდექსი: თითო ჩანაწერის lowercase ტექსტი ერთხელ გამოითვლება
@@ -43,20 +39,20 @@ function renderHistory() {
     }
 
     if (displayData.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--text-light);">ჩანაწერი ვერ მოიძებნა.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">ჩანაწერი ვერ მოიძებნა</td></tr>';
         return;
     }
 
     tbody.innerHTML = displayData.map(item => `
         <tr>
-            <td style="font-size:12px;">${escapeHtml(item.date)}</td>
-            <td style="font-weight:600; color:var(--text-light);">#${escapeHtml(item.code)}</td>
-            <td class="text-left" style="font-size:12px;">${escapeHtml(item.name)}</td>
-            <td class="text-left" style="font-weight:600; font-size:13px;">${escapeHtml(item.buyer)}</td>
-            <td style="font-size:12px;">${escapeHtml(item.idCode)}</td>
-            <td style="font-weight:600;">${escapeHtml(item.qty)}</td>
-            <td style="font-size:13px;">${formatLari(item.price)}</td>
-            <td style="font-weight:bold; color:var(--primary); font-size:13px;">${formatLari(item.amount)}</td>
+            <td class="nowrap">${escapeHtml(/^\d{5}(\.\d+)?$/.test(item.date) ? formatDateDot(saleISODate(item.date)) : item.date)}</td>
+            <td class="muted nowrap">${escapeHtml(item.code)}</td>
+            <td>${escapeHtml(item.name)}</td>
+            <td><b>${escapeHtml(item.buyer)}</b></td>
+            <td class="muted nowrap">${escapeHtml(item.idCode)}</td>
+            <td class="num">${escapeHtml(item.qty)}</td>
+            <td class="num">${formatLari(item.price)}</td>
+            <td class="num"><b>${formatLari(item.amount)}</b></td>
         </tr>
     `).join('');
 }
@@ -83,6 +79,8 @@ function handleHistoryUpload(event) {
                 amount: parseFloat(row['თანხა']) || 0
             });
         }
+
+        refreshDataViews();
 
         if (isAdmin && !isLocalMode) {
             db.collection("appData").doc("salesHistory").set({ items: HISTORY_DATA })

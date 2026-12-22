@@ -14,6 +14,8 @@ const STAGES = {
 
 let leadsData = [];
 let leadPendingNotes = []; // ამ ფანჯარაში დამატებული კომენტარები — შენახვისას ლიდის მფლობელს ეცნობება
+let leadPendingMentions = []; // [{ email, note }] — შენახვისას მონიშნულებს ეცნობება და ლიდის mentions-ს ემატება
+let leadHistoryBase = 0;      // რამდენი ჩანაწერი ჰქონდა ისტორიას ფანჯრის გახსნისას (შემდეგი — ამ ფანჯარაში დამატებულია)
 
 /* ---------- დახურვის თარიღი ---------- */
 // დახურვის თარიღი (closedAt, YYYY-MM-DD) ავტომატურად იწერება „მოგებულში"/„წაგებულში" გადატანისას და იშლება ხელახლა გახსნისას.
@@ -44,12 +46,8 @@ function isModalOpen(id) {
 }
 
 function openPipeline() {
-    document.getElementById('pipelineModal').style.display = 'flex';
+    showView('pipeline');
     renderPipeline();
-}
-
-function closePipeline() {
-    document.getElementById('pipelineModal').style.display = 'none';
 }
 
 function loadLeadsFromFirebase() {
@@ -70,6 +68,7 @@ function loadLeadsFromFirebase() {
         });
         updateUsersDatalist();
         renderPipeline();
+        refreshOpenLeadComments();
     }, (error) => {
         console.error("ლიდების ჩატვირთვის შეცდომა:", error);
         leadsData = [];
@@ -92,6 +91,10 @@ function updateLeadSelectors() {
 function renderPipeline() {
     if (isLocalMode) leadsData = localLeads;
     updateLeadSelectors();
+    updateNavBadges();
+    refreshDashboard();
+    refreshCompanies();
+    if (isModalOpen('analyticsModal')) renderAnalytics();
     // დაფა მხოლოდ მაშინ იხატება, როცა ფანჯარა ღიაა — ყოველი snapshot-ზე დამალული DOM-ის აგება ზედმეტია
     if (!isModalOpen('pipelineModal')) return;
 
@@ -125,14 +128,12 @@ function renderPipeline() {
 
         html += `
             <div class="kanban-col" ondragover="allowDrop(event)" ondragleave="removeColHighlight(event)" ondrop="dropLead(event, '${stageKey}')">
-                <div class="col-header" style="border-bottom-color: ${STAGES[stageKey].color};">
-                    <div style="display:flex; justify-content: space-between; align-items:center; margin-bottom: 5px;">
-                        <span>${STAGES[stageKey].title}</span>
-                        <span class="col-count" style="background:${STAGES[stageKey].color}">${stageLeads.length}</span>
+                <div class="col-header" style="--stage: ${STAGES[stageKey].color};">
+                    <div class="col-title">
+                        <span>${plainTitle(STAGES[stageKey].title)}</span>
+                        <span class="col-count">${stageLeads.length}</span>
                     </div>
-                    <div style="font-size:12px; color:var(--text-light); font-weight: 500;">
-                        ჯამი: <b>${formatLari(stageAmount)} ₾</b>
-                    </div>
+                    <div class="col-sum">${formatLari(stageAmount)} ₾</div>
                 </div>
                 <div class="kanban-cards">
                     ${stageLeads.map(l => {
@@ -142,20 +143,20 @@ function renderPipeline() {
 
                         return `
                         <div class="${cardClass}" draggable="true" ondragstart="dragLead(event, ${jsArg(l.id)})" onclick="openLeadModal(${jsArg(l.id)})">
-                            ${isAdmin ? `<div style="font-size:10.5px; color:#3b82f6; margin-bottom:6px; font-weight:600;">👤 ${escapeHtml(l.userEmail || 'უცნობი')}</div>` : ''}
-                            ${l.product ? `<div class="lead-interest">🎯 ${escapeHtml(l.product)}</div>` : ''}
+                            ${isAdmin ? `<div class="card-owner">${icon('user')}${escapeHtml(l.userEmail || 'უცნობი')}</div>` : ''}
                             <div class="lead-title">${escapeHtml(l.clinic || 'უცნობი კლინიკა')}</div>
-                            <div class="lead-clinic">👤 ${escapeHtml(l.contact || '-')}</div>
+                            ${l.product ? `<div class="lead-interest">${escapeHtml(l.product)}</div>` : ''}
+                            ${l.contact ? `<div class="lead-clinic">${escapeHtml(l.contact)}</div>` : ''}
                             <div class="lead-meta-row">
-                                <span>💰 ${l.amount ? parseFloat(l.amount).toLocaleString('ka-GE') + ' ₾' : '0 ₾'}</span>
-                                <span>${fileCount > 0 ? '📎 ' + fileCount + ' ფაილი' : ''}</span>
+                                <span class="lead-amount">${l.amount ? parseFloat(l.amount).toLocaleString('ka-GE') + ' ₾' : '0 ₾'}</span>
+                                <span>${fileCount > 0 ? icon('clip') + fileCount : ''}</span>
                             </div>
-                            ${l.followUpDate ? `<div style="font-size:11px; margin-top:5px; padding-top:5px; border-top:1px dashed var(--border); color:${isOverdue ? '#ef4444' : '#1D9E75'}; font-weight:600;">🗓 Follow-up: ${escapeHtml(l.followUpDate)} ${isOverdue ? '<span class="overdue-badge">გადაცილებული</span>' : ''}</div>` : ''}
-                            ${isSuperAdmin && isClosedStage(stageKey) ? `<div class="lead-closed-at">📅 დახურვა: ${escapeHtml(formatDateDot(l.closedAt) || 'არ არის მითითებული')}</div>` : ''}
+                            ${l.followUpDate ? `<div class="lead-followup${isOverdue ? ' overdue' : ''}">${icon('calendar')}${escapeHtml(formatDateDot(l.followUpDate))} ${isOverdue ? '<span class="overdue-badge">გადაცილებული</span>' : ''}</div>` : ''}
+                            ${isSuperAdmin && isClosedStage(stageKey) ? `<div class="lead-closed-at">დახურვა: ${escapeHtml(formatDateDot(l.closedAt) || 'არ არის მითითებული')}</div>` : ''}
                             ${stageKey === 'closed_lost' && l.lostReason ? `
                             <div class="lead-lost-reason">
                                 <b>წაგების მიზეზი:</b> ${escapeHtml(l.lostReason)}
-                                ${l.lostComment ? `<div class="lead-lost-comment">💬 ${escapeHtml(l.lostComment)}</div>` : ''}
+                                ${l.lostComment ? `<div class="lead-lost-comment">${escapeHtml(l.lostComment)}</div>` : ''}
                             </div>` : ''}
                         </div>
                         `;
@@ -315,13 +316,17 @@ function openLeadModal(leadId = null) {
     tempFiles = [];
     removedStoredPaths = [];
     leadPendingNotes = [];
+    leadPendingMentions = [];
 
-    const sourceLead = leadId ? leadsData.find(l => l.id === leadId) : null;
+    const sourceLead = leadId ? findLead(leadId) : null;
+    leadHistoryBase = sourceLead ? (sourceLead.history || []).length : 0;
+    // სხვისი ლიდი, რომელზეც მომნიშნეს: მხოლოდ კითხვა და კომენტარი (კომენტარი მაშინვე ინახება)
+    setDrawerReadOnly('leadModal', isGuestOf(sourceLead), ['leadNote']);
     // დახურვის თარიღი: ძველ დახურულ ლიდს, რომელსაც ის არ აქვს, ბოლო ცვლილების დღე ეწერება (შენახვისას ჩაიწერება)
     document.getElementById('leadClosedAt').value = sourceLead
         ? (sourceLead.closedAt || (isClosedStage(sourceLead.stage) ? String(sourceLead.updatedAt || '').slice(0, 10) : ''))
         : '';
-    document.getElementById('leadDeleteBtn').style.display = isAdmin && sourceLead ? 'inline-block' : 'none';
+    document.getElementById('leadDeleteBtn').style.display = isAdmin && sourceLead ? 'inline-flex' : 'none';
 
     if (sourceLead) {
         // ასლი, რომ შეუნახავი კომენტარები ორიგინალ ლიდში არ მოხვდეს, თუ ფანჯარა შენახვის გარეშე დაიხურა
@@ -455,14 +460,14 @@ function fileBadgeLink(f) {
         return `<span style="color:#64748b; font-size:12px; font-weight:600;" title="აიტვირთება შენახვისას">⏳ ${escapeHtml(f.name)}</span>`;
     }
     if (f.path) {
-        return `<a href="#" onclick="openStoredFile(event, ${jsArg(f.path)})" style="${style}">📎 ${escapeHtml(f.name)}</a>`;
+        return `<a href="#" onclick="openStoredFile(event, ${jsArg(f.path)})" style="${style}">${icon('clip')}${escapeHtml(f.name)}</a>`;
     }
-    return `<a href="${safeFileHref(f.data)}" download="${escapeHtml(f.name)}" style="${style}">📎 ${escapeHtml(f.name)}</a>`;
+    return `<a href="${safeFileHref(f.data)}" download="${escapeHtml(f.name)}" style="${style}">${icon('clip')}${escapeHtml(f.name)}</a>`;
 }
 
 function renderFileBadges(files, removeFn) {
     return files.map((f, i) => `
-        <div style="display:inline-flex; align-items:center; gap:8px; background:#e2f0eb; padding:6px 10px; border-radius:6px; border:1px solid #a7d8c6;">
+        <div style="display:inline-flex; align-items:center; gap:8px; background:var(--brand-soft); padding:6px 10px; border-radius:6px;">
             ${fileBadgeLink(f)}
             <span style="cursor:pointer; color:#ef4444; font-size:14px; font-weight:bold;" onclick="${removeFn}(${i})" title="ფაილის წაშლა">✕</span>
         </div>
@@ -510,10 +515,21 @@ function renderComments(historyArr) {
                 <b>${escapeHtml(h.author || 'უცნობი მომხმარებელი')}</b>
                 <span>${escapeHtml(h.date)}</span>
             </div>
-            <div>${escapeHtml(h.text)}</div>
+            <div class="comment-text">${mentionTextHtml(h.text)}</div>
         </div>
         `;
     }).reverse().join('');
+}
+
+// ღია ფანჯარაში სხვების ახალი კომენტარებიც ჩანს: ბაზის უახლესი ისტორია + ამ ფანჯარაში დამატებული (შეუნახავი)
+function refreshOpenLeadComments() {
+    if (!currentEditingLead || !isModalOpen('leadModal')) return;
+    const latest = findLead(currentEditingLead.id);
+    if (!latest) return;
+    const pending = currentEditingLead.history.slice(leadHistoryBase);
+    leadHistoryBase = (latest.history || []).length;
+    currentEditingLead.history = [...(latest.history || []), ...pending];
+    renderComments(currentEditingLead.history);
 }
 
 function addLeadNote() {
@@ -523,14 +539,26 @@ function addLeadNote() {
         alert("ჯერ შეინახეთ ლიდი და შემდეგ დაამატეთ კომენტარი.");
         return;
     }
-    currentEditingLead.history.push({
-        date: nowStamp(),
-        text: note,
-        author: currentUser ? currentUser.email : 'Admin'
-    });
+    const entry = { date: nowStamp(), text: note, author: currentUser ? currentUser.email : 'Admin' };
+    const mentions = findMentions(note);
+    if (isGuestOf(currentEditingLead)) { addGuestLeadNote(entry, mentions); return; }
+    currentEditingLead.history.push(entry);
     leadPendingNotes.push(note);
+    mentions.forEach(email => leadPendingMentions.push({ email, note }));
     renderComments(currentEditingLead.history);
     document.getElementById('leadNote').value = '';
+}
+
+// მონიშნული (არა მფლობელი) კომენტარს მაშინვე წერს: მხოლოდ history და mentions იცვლება (firestore.rules)
+function addGuestLeadNote(entry, mentions) {
+    const lead = currentEditingLead;
+    const fields = { history: firebase.firestore.FieldValue.arrayUnion(entry) };
+    if (mentions.length) fields.mentions = firebase.firestore.FieldValue.arrayUnion(...mentions);
+    db.collection("leads").doc(lead.id).update(fields).then(() => {
+        document.getElementById('leadNote').value = '';
+        if (!mentions.includes(lowerEmail(lead.userEmail))) notifyUser(lead.userEmail, 'comment', lead, entry.text);
+        mentions.forEach(email => notifyUser(email, 'mention', lead, entry.text));
+    }, reportSaveError);
 }
 
 async function saveLead() {
@@ -588,7 +616,11 @@ async function saveLead() {
     }
 
     if (id) {
-        data.history = currentEditingLead ? [...currentEditingLead.history] : [];
+        // ბაზის უახლეს ისტორიას ემატება ამ ფანჯარაში დაწერილი — სხვის ახალ კომენტარს შენახვა არ შლის
+        const latest = findLead(id);
+        data.history = currentEditingLead
+            ? [...((latest && latest.history) || currentEditingLead.history.slice(0, leadHistoryBase)), ...currentEditingLead.history.slice(leadHistoryBase)]
+            : [];
         if (prevClosedAt && data.closedAt && data.closedAt !== prevClosedAt) {
             data.history.push({ date: nowStamp(), text: `დახურვის თარიღი შეიცვალა: ${formatDateDot(prevClosedAt)} → ${formatDateDot(data.closedAt)}`, author: "სისტემა" });
         }
@@ -602,7 +634,11 @@ async function saveLead() {
     const ownerBefore = id && currentEditingLead ? currentEditingLead.userEmail || null : null;
     const finalOwner = transferTo || data.userEmail || ownerBefore;
     const ownerChanged = !!finalOwner && String(finalOwner).toLowerCase() !== String(ownerBefore || '').toLowerCase();
-    const notesToNotify = [...leadPendingNotes];
+    const mentionsToNotify = [...leadPendingMentions];
+    if (mentionsToNotify.length && !isLocalMode) data.mentions = firebase.firestore.FieldValue.arrayUnion(...new Set(mentionsToNotify.map(m => m.email)));
+    // მფლობელს, რომელიც კომენტარში თავადაა მონიშნული, ერთი შეტყობინება ეგზავნება (მონიშვნა)
+    const ownerMentioned = new Set(mentionsToNotify.filter(m => m.email === lowerEmail(finalOwner)).map(m => m.note));
+    const notesToNotify = leadPendingNotes.filter(n => !ownerMentioned.has(n));
     const filesToNotify = tempFiles.filter(f => f.pending).map(f => f.name);
 
     if (isLocalMode) {
@@ -647,9 +683,11 @@ async function saveLead() {
         } else {
             deleteStoredFiles(removedStoredPaths);
         }
-        notifyLeadOwner({ id: leadId, clinic: data.clinic, product: data.product }, finalOwner,
-            { assigned: ownerChanged, notes: notesToNotify, files: filesToNotify });
+        const savedLead = { id: leadId, clinic: data.clinic, product: data.product };
+        notifyLeadOwner(savedLead, finalOwner, { assigned: ownerChanged, notes: notesToNotify, files: filesToNotify });
+        mentionsToNotify.forEach(m => notifyUser(m.email, 'mention', savedLead, m.note));
         leadPendingNotes = [];
+        leadPendingMentions = [];
         closeLeadModal();
     } catch (err) {
         deleteStoredFiles(uploadedPaths);
@@ -672,24 +710,124 @@ function extractLeadId(inputValue) {
 
 /* ---------- ინვოისის / შეთავაზების / შეკვეთის ლიდზე მიბმა ---------- */
 // amount: რიცხვითი ჯამი (არა ეკრანიდან წაკითხული ტექსტი, რომელიც ქართულ ფორმატში "1234,50" ჩანს)
-async function attachDocumentToLead({ inputId, printAreaId, filePrefix, amount, historyText, emptyMsg, successMsg, onDone }) {
+/* ---------- ლიდზე მისამაგრებელი PDF ----------
+   ბრაუზერს თვითონ PDF-ის შექმნა არ შეუძლია (ღილაკი „PDF“ ბეჭდვის ფანჯარას ხსნის), ამიტომ
+   html2pdf ბიბლიოთეკა დოკუმენტს სურათად აქცევს და A4 (ჰორიზონტალურ) PDF-ში სვამს.
+   ბიბლიოთეკა იტვირთება მხოლოდ მიბმისას — აპლიკაციის ჩვეულებრივ ჩატვირთვას არ ამძიმებს.
+   ⚠️ პროდუქტის ფოტოები და ბეჭედი Firebase Storage-იდანაა: PDF-ში რომ მოხვდეს, bucket-ზე CORS უნდა იყოს ჩართული. */
+const HTML2PDF_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.14.0/html2pdf.bundle.min.js';
+const HTML2PDF_SRI = 'sha512-+9GoO5OUX2MmPRHUH5dnOY+KGReMLcxywEvQxvAI0y5JxXh/lkz99dKj4xdYfODP3dMFsoZRz4CF/vHcaqa2Ag==';
+let html2pdfLoading = null;
+
+function loadHtml2Pdf() {
+    if (window.html2pdf) return Promise.resolve();
+    if (!html2pdfLoading) {
+        html2pdfLoading = new Promise((resolve, reject) => {
+            const script = Object.assign(document.createElement('script'), { src: HTML2PDF_SRC, integrity: HTML2PDF_SRI, crossOrigin: 'anonymous', referrerPolicy: 'no-referrer' });
+            script.onload = resolve;
+            script.onerror = () => { html2pdfLoading = null; script.remove(); reject(new Error('PDF-ის ხელსაწყო ვერ ჩაიტვირთა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.')); };
+            document.head.appendChild(script);
+        });
+    }
+    return html2pdfLoading;
+}
+
+// დოკუმენტის ასლი PDF-ისთვის: იგივე, რაც ბეჭდვისას — ეკრანის სვეტები/ღილაკები ამოღებულია, ველები ტექსტადაა
+function documentPdfCopy(printAreaId) {
+    const source = document.getElementById(printAreaId);
+    const copy = source.cloneNode(true);
+    // ველების მიმდინარე მნიშვნელობა (cloneNode მას ყოველთვის არ აკოპირებს)
+    const fields = [...source.querySelectorAll('input, textarea, select')];
+    [...copy.querySelectorAll('input, textarea, select')].forEach((el, i) => {
+        if (el.closest('.hide-on-pdf')) return;
+        const orig = fields[i];
+        const text = orig.tagName === 'SELECT' ? (orig.selectedOptions[0] ? orig.selectedOptions[0].text : '') : orig.value;
+        el.replaceWith(Object.assign(document.createElement('span'), { className: 'pdf-value', innerText: text }));
+    });
+    // ვერჩატვირთული ფოტოს ადგილას — წარწერა; onerror PDF-ის ასლში აღარ უნდა გაეშვას
+    const imgs = [...source.querySelectorAll('img')];
+    [...copy.querySelectorAll('img')].forEach((el, i) => {
+        el.removeAttribute('onerror');
+        el.removeAttribute('loading');
+        const orig = imgs[i];
+        if (orig && orig.complete && !orig.naturalWidth) {
+            el.replaceWith(Object.assign(document.createElement('span'), { className: 'prod-img-placeholder', innerText: 'ფოტო არ არის' }));
+        }
+    });
+    // ასლის ელემენტები წყაროს ინდექსებით ზემოთ შევადარეთ — ამიტომ ამოღება მხოლოდ ახლა
+    copy.querySelectorAll('.hide-on-pdf').forEach(el => el.remove());
+    copy.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+    copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    return copy;
+}
+
+async function documentPdfBlob(printAreaId) {
+    await loadHtml2Pdf();
+    const holder = Object.assign(document.createElement('div'), { className: 'pdf-holder' });
+    const page = Object.assign(document.createElement('div'), { className: 'pdf-render' });
+    page.appendChild(documentPdfCopy(printAreaId));
+    holder.appendChild(page);
+    document.body.appendChild(holder);
+    try {
+        await document.fonts.ready;
+        await Promise.all([...page.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
+        return await html2pdf().set({
+            margin: 10,
+            image: { type: 'jpeg', quality: 0.9 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+            pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.invoice-footer', '.calc-totals'] }
+        }).from(page).outputPdf('blob');
+    } finally {
+        holder.remove();
+    }
+}
+
+const blobToDataUrl = blob => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+});
+
+let attachingDocument = false;
+
+async function attachDocumentToLead(opts) {
+    if (attachingDocument) return;
+    const btn = opts.button;
+    const label = btn ? btn.innerHTML : '';
+    attachingDocument = true;
+    if (btn) { btn.disabled = true; btn.innerText = 'PDF მზადდება...'; }
+    try {
+        await attachDocumentPdf(opts);
+    } finally {
+        attachingDocument = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = label; }
+    }
+}
+
+async function attachDocumentPdf({ inputId, printAreaId, filePrefix, amount, historyText, emptyMsg, successMsg, onDone }) {
     const leadId = extractLeadId(document.getElementById(inputId).value);
     if (!leadId) { alert(emptyMsg); return; }
 
     const lead = leadsData.find(l => l.id === leadId);
     if (!lead) { alert("ლიდი ვერ მოიძებნა. განაახლეთ სია და სცადეთ თავიდან."); return; }
 
-    const name = `${filePrefix}_${localISODate()}_${Date.now()}.html`;
-    // მიმაგრებულ ასლში, PDF-ის მსგავსად, არ ხვდება მხოლოდ ეკრანისთვის განკუთვნილი სვეტები/ღილაკები (კოდი, მარჟა, წაშლა)
-    const snapshot = document.getElementById(printAreaId).cloneNode(true);
-    snapshot.querySelectorAll('.hide-on-pdf').forEach(el => el.remove());
-    snapshot.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
-    const html = snapshot.innerHTML;
+    const name = `${filePrefix}_${localISODate()}_${Date.now()}.pdf`;
+    // მიმაგრებულ PDF-ში, ბეჭდვის მსგავსად, არ ხვდება მხოლოდ ეკრანისთვის განკუთვნილი სვეტები/ღილაკები (კოდი, მარჟა, წაშლა)
+    let pdf;
+    try {
+        pdf = await documentPdfBlob(printAreaId);
+    } catch (err) {
+        console.error('PDF-ის შექმნა ვერ მოხერხდა:', err);
+        alert('PDF ვერ შეიქმნა: ' + (err && err.message ? err.message : err));
+        return;
+    }
     let file;
     try {
         file = isLocalMode
-            ? { name, data: "data:text/html;charset=utf-8," + encodeURIComponent(html), amount }
-            : { ...(await uploadToStorage(`leads/${leadId}`, name, new Blob([html], { type: 'text/html;charset=utf-8' }))), amount };
+            ? { name, data: await blobToDataUrl(pdf), amount }
+            : { ...(await uploadToStorage(`leads/${leadId}`, name, pdf, 'application/pdf')), amount };
     } catch (err) {
         reportSaveError(err);
         return;
@@ -704,7 +842,7 @@ async function attachDocumentToLead({ inputId, printAreaId, filePrefix, amount, 
         }],
         updatedAt: new Date().toISOString()
     };
-    updateLeadInDB(leadId, fields).then(() => {
+    await updateLeadInDB(leadId, fields).then(() => {
         notifyUser(lead.userEmail, 'file', lead, name);
         alert(successMsg);
         onDone();
@@ -713,10 +851,11 @@ async function attachDocumentToLead({ inputId, printAreaId, filePrefix, amount, 
     });
 }
 
-function attachInvoiceToLead() {
+function attachInvoiceToLead(button) {
     const type = requireInvoiceDocType();
     if (!type) return;
-    attachDocumentToLead({
+    return attachDocumentToLead({
+        button,
         inputId: 'invoiceLeadTarget', printAreaId: 'invoicePrintArea', filePrefix: type.filePrefix,
         amount: calcTotal,
         historyText: `მიმაგრდა ახალი ${type.title} (თანხა დაემატა: ${calcTotal} ₾)`,
@@ -726,8 +865,9 @@ function attachInvoiceToLead() {
     });
 }
 
-function attachOrderToLead() {
-    attachDocumentToLead({
+function attachOrderToLead(button) {
+    return attachDocumentToLead({
+        button,
         inputId: 'orderLeadTarget', printAreaId: 'orderPrintArea', filePrefix: 'შეკვეთა',
         amount: 0, // შეკვეთა მოგებულ ლიდზეა — თანხა უკვე დათვლილია
         historyText: `მიმაგრდა ახალი შეკვეთა`,

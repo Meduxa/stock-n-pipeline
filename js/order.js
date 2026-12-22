@@ -2,14 +2,13 @@
    📦 შეკვეთების მოდული (საწყობისთვის)
    ========================================== */
 function openOrderModal() {
-    document.getElementById('orderModal').style.display = 'flex';
+    showView('order');
     document.getElementById('orderDate').innerText = new Date().toLocaleDateString('ka-GE');
     renderOrderTable();
 }
 
-function closeOrderModal() {
-    document.getElementById('orderModal').style.display = 'none';
-}
+// შეკვეთის ლიდზე მიბმის შემდეგ
+function closeOrderModal() { openPipeline(); }
 
 function updateOrderHeader() { renderClientHeader('orderClientSearch', 'orderClientDisplay'); }
 

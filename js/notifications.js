@@ -4,8 +4,10 @@
      • მას ლიდს მიაკუთვნებს (ახალს ან არსებულს),
      • მის ლიდზე კომენტარს დაწერს,
      • მის ლიდს ფაილს მიამაგრებს (მათ შორის ინვოისს/შეთავაზებას/შეკვეთას).
+   ნებისმიერი მომხმარებელი იღებს შეტყობინებას, როცა მას ლიდის ან ტასკის კომენტარში @-ით მონიშნავენ (js/mentions.js).
    საკუთარ მოქმედებაზე შეტყობინება არ იგზავნება.
-   კოლექცია notifications: { to, from, type, leadId, leadName, text, createdAt, read }
+   კოლექცია notifications: { to, from, type, leadId, leadName, text, createdAt, read, taskId? }
+   ტასკის შეტყობინებაში leadId ცარიელია, taskId — ტასკის id, leadName — ტასკის დასახელება.
    firestore.rules: შექმნა — ნებისმიერი შესული მომხმარებელი (from = თავად), კითხვა/წაკითხულად მონიშვნა/წაშლა — მხოლოდ მიმღები.
    ========================================== */
 let NOTIFICATIONS = [];
@@ -14,23 +16,27 @@ let notificationsLoadedOnce = false;
 const NOTIFICATION_KEEP_DAYS = 30; // წაკითხული შეტყობინებები ამაზე ძველი ავტომატურად იშლება
 
 const NOTIFICATION_TYPES = {
-    assigned: { icon: '📌', title: 'თქვენ ხართ პასუხისმგებელი ლიდზე' },
-    comment:  { icon: '💬', title: 'ახალი კომენტარი თქვენს ლიდზე' },
-    file:     { icon: '📎', title: 'ახალი ფაილი თქვენს ლიდზე' }
+    assigned: { icon: icon('pin'), title: 'თქვენ ხართ პასუხისმგებელი ლიდზე' },
+    comment:  { icon: icon('comment'), title: 'ახალი კომენტარი თქვენს ლიდზე' },
+    file:     { icon: icon('clip'), title: 'ახალი ფაილი თქვენს ლიდზე' },
+    mention:  { icon: icon('user'), title: 'მოგნიშნეს კომენტარში' }
 };
 
 /* ---------- გაგზავნა ---------- */
-function notifyUser(to, type, lead, text = '') {
+// item: ლიდი { id, clinic, product } ან ტასკი { taskId, title }
+function notifyUser(to, type, item, text = '') {
     const from = currentUser ? String(currentUser.email || '').toLowerCase() : '';
     const target = String(to || '').trim().toLowerCase();
-    if (isLocalMode || !target || !from || target === from || !lead || !lead.id) return Promise.resolve();
+    if (isLocalMode || !target || !from || target === from || !item || !(item.id || item.taskId)) return Promise.resolve();
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const where = item.taskId
+        ? { leadId: '', taskId: item.taskId, leadName: item.title || 'ტასკი' }
+        : { leadId: item.id, leadName: [item.clinic, item.product].filter(Boolean).join(' — ') || 'ლიდი' };
     return db.collection("notifications").doc(id).set({
         to: target,
         from,
         type,
-        leadId: lead.id,
-        leadName: [lead.clinic, lead.product].filter(Boolean).join(' — ') || 'ლიდი',
+        ...where,
         text: String(text || '').slice(0, 300),
         createdAt: new Date().toISOString(),
         read: false
@@ -83,7 +89,7 @@ function cleanupOldNotifications() {
 
 /* ---------- ეკრანი ---------- */
 function notificationText(n) {
-    const type = NOTIFICATION_TYPES[n.type] || { icon: '🔔', title: 'შეტყობინება' };
+    const type = NOTIFICATION_TYPES[n.type] || { icon: icon('bell'), title: 'შეტყობინება' };
     return { icon: type.icon, title: type.title };
 }
 
@@ -153,12 +159,19 @@ function openNotification(id) {
     if (!n) return;
     markNotificationRead(id);
     document.getElementById('notifPanel').style.display = 'none';
-    const lead = leadsData.find(l => l.id === n.leadId);
+    if (n.taskId) {
+        if (!findTask(n.taskId)) { alert("ეს ტასკი აღარ არის ხელმისაწვდომი (შესაძლოა წაიშალა)."); return; }
+        openBacklog();
+        openTaskModal(n.taskId);
+        return;
+    }
+    const lead = findLead(n.leadId);
     if (!lead) {
         alert("ეს ლიდი აღარ არის ხელმისაწვდომი (შესაძლოა წაიშალა ან სხვას გადაეცა).");
         return;
     }
-    openPipeline();
+    // სხვისი ლიდი (მონიშვნა) მფლობელის დაფაზე არ ჩანს — ფანჯარა მთავარ გვერდზე იხსნება
+    if (leadsData.some(l => l.id === n.leadId)) openPipeline();
     openLeadModal(n.leadId);
 }
 

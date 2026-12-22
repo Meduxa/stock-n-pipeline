@@ -519,41 +519,32 @@ function openContractPicker() {
     const grid = document.getElementById('contractPickerGrid');
     grid.innerHTML = CONTRACT_TEMPLATES.map(t => `
         <div class="c-pick-card" onclick="openContractModal('${t.id}')">
-            <div class="c-pick-icon">${t.icon}</div>
+            <div class="c-pick-icon">${icon('contract')}</div>
             <div>
                 <div class="c-pick-title">${t.title}</div>
                 <div class="c-pick-desc">${t.desc}</div>
             </div>
         </div>
     `).join('');
-    document.getElementById('contractPickerModal').style.display = 'flex';
-}
-function closeContractPicker() {
-    document.getElementById('contractPickerModal').style.display = 'none';
+    showView('contracts');
 }
 
 /* ==========================================
    გენერატორის გახსნა
    ========================================== */
 function openContractModal(tplId) {
-    closeContractPicker();
     contractState = { tplId: tplId || 'general', values: {}, schedule: [], products: [] };
     const tpl = getContractTpl();
     contractState.values.date = localISODate();
     if (tpl.productCols) contractState.products = [{}];
 
-    document.getElementById('contractModalTitle').innerText = '📝 ' + tpl.title;
+    document.getElementById('contractModalTitle').innerText = tpl.title;
     buildContractForm();
-    document.getElementById('contractModal').style.display = 'flex';
+    showView('contract');
     generateContractPreview();
 }
 
-function closeContractModal() {
-    document.getElementById('contractModal').style.display = 'none';
-}
-
 function backToContractPicker() {
-    closeContractModal();
     openContractPicker();
 }
 
@@ -570,7 +561,7 @@ function buildContractForm() {
             html += `<div class="c-field c-full">
                         <label>${f.label}</label>
                         <div id="scheduleRowsContainer"></div>
-                        <button class="btn-schedule" onclick="addScheduleRow()" style="margin-top:5px; width:100%;">➕ გრაფიკის დამატება</button>
+                        <button class="btn-schedule" onclick="addScheduleRow()" style="margin-top:5px; width:100%;">+ გრაფიკის დამატება</button>
                      </div>`;
             return;
         }
@@ -578,7 +569,7 @@ function buildContractForm() {
             html += `<div class="c-field c-full">
                         <label>${f.label}</label>
                         <div id="productRowsContainer"></div>
-                        <button class="btn-schedule" onclick="addProductRow()" style="margin-top:5px; width:100%;">➕ პროდუქციის დამატება</button>
+                        <button class="btn-schedule" onclick="addProductRow()" style="margin-top:5px; width:100%;">+ პროდუქციის დამატება</button>
                      </div>`;
             return;
         }

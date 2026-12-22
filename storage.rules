@@ -26,6 +26,12 @@ service firebase.storage {
           == request.auth.token.email;
     }
 
+    // Someone @-mentioned in the lead's/task's comments may open (not change) its files.
+    function mentionedIn(collection, docId) {
+      return signedIn() && request.auth.token.email.lower() in
+        firestore.get(/databases/(default)/documents/$(collection)/$(docId)).data.get('mentions', []);
+    }
+
     function validUpload() {
       return request.resource.size < 10 * 1024 * 1024;
     }
@@ -38,15 +44,25 @@ service firebase.storage {
 
     // Lead attachments. Files are immutable: replacing one means delete + create.
     match /leads/{leadId}/{fileName} {
-      allow read, delete: if isAdmin() || ownsDoc('leads', leadId);
+      allow read: if isAdmin() || ownsDoc('leads', leadId) || mentionedIn('leads', leadId);
+      allow delete: if isAdmin() || ownsDoc('leads', leadId);
       allow create: if (isAdmin() || ownsDoc('leads', leadId)) && validUpload();
       allow update: if false;
     }
 
     match /tasks/{taskId}/{fileName} {
-      allow read, delete: if isAdmin() || ownsDoc('tasks', taskId);
+      allow read: if isAdmin() || ownsDoc('tasks', taskId) || mentionedIn('tasks', taskId);
+      allow delete: if isAdmin() || ownsDoc('tasks', taskId);
       allow create: if (isAdmin() || ownsDoc('tasks', taskId)) && validUpload();
       allow update: if false;
+    }
+
+    // Files attached to a customer's history. The folder is the uploader's uid: only they or an admin can delete.
+    match /companies/{companyId}/{uid}/{fileName} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid && validUpload();
+      allow update: if false;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
     }
 
     match /{allPaths=**} {

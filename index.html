@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>Stock & Invoice PRO</title>
+    <title>მედიკი CRM</title>
+    <link rel="icon" type="image/png" href="img/medic-mark.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800;900&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400..800&display=swap">
     <link rel="stylesheet" href="css/styles.css">
 
     <!-- ბიბლიოთეკები: ზუსტი ვერსიები + SRI (integrity), რომ CDN-ზე შეცვლილი ფაილი არ შესრულდეს -->
@@ -27,237 +28,549 @@
     <script defer src="js/stock.js"></script>
     <script defer src="js/invoice.js"></script>
     <script defer src="js/order.js"></script>
+    <script defer src="js/catalog.js"></script>
     <script defer src="js/pipeline.js"></script>
     <script defer src="js/backlog.js"></script>
     <script defer src="js/history.js"></script>
     <script defer src="js/contracts.js"></script>
     <script defer src="js/analytics.js"></script>
-    <script defer src="js/promos.js"></script>
+    <script defer src="js/dashboard.js"></script>
+    <script defer src="js/companies.js"></script>
     <script defer src="js/notifications.js"></script>
+    <script defer src="js/mentions.js"></script>
+    <script defer src="js/nav.js"></script>
     <script defer src="js/main.js"></script>
 </head>
 <body>
 
+<!-- ხატულები: <svg class="ic"><use href="#i-სახელი"/></svg>, JS-ში — icon('სახელი') -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></symbol>
+    <symbol id="i-pipeline" viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4l3 2"/></symbol>
+    <symbol id="i-offer" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-order" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></symbol>
+    <symbol id="i-contract" viewBox="0 0 24 24"><path d="M14 3H6v18h6M14 3v4h4v3M9 11h4M9 15h2M14 20l1-3 5-5 2 2-5 5z"/></symbol>
+    <symbol id="i-catalog" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.500 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/></symbol>
+    <symbol id="i-company" viewBox="0 0 24 24"><path d="M5 20V4h9v16M14 9h5v11M3 20h18M8 8h3M8 12h3M8 16h3M16.500 13h.5M16.500 16.500h.5"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6 4h3l1.500 4.500L8.500 10a11 11 0 0 0 5.500 5.500l1.500-2L20 15v3a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 9h16v4H4zM6 13v7h12v-7M12 9v11M12 9c-4.500 0-5-4.500-2.500-4.500S12 9 12 9zM12 9c4.500 0 5-4.500 2.500-4.500S12 9 12 9z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17.200v.3"/></symbol>
+    <symbol id="i-stock" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5v11H3zM8 20v-7h8v7M8 16.5h8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 9.5l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5h4"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11M17.5 8.5L21 12l-3.5 3.5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11l-8.500 8.500a5 5 0 0 1-7-7L13 4a3.400 3.400 0 0 1 4.800 4.800l-8.300 8.300a1.700 1.700 0 0 1-2.400-2.400L14.500 7.500"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.500h16M8 3.500V8M16 3.500V8"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-4 4v-4H4z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M11 6l-6 6 6 6M5 12h14"/></symbol>
+</defs></svg>
+
 <!-- Login Overlay -->
 <div class="modal-overlay" id="loginOverlay" style="display:flex;">
     <form class="login-box" onsubmit="handleLogin(event)">
-        <h2>Stock &amp; Pipeline PRO</h2>
-        <p style="font-size:13px; color:var(--text-light); margin-bottom:20px;">სისტემაში შესასვლელად გაიარეთ ავტორიზაცია</p>
-        <input type="email" id="loginEmail" class="login-input" placeholder="ელ-ფოსტა" autocomplete="username" required>
-        <input type="password" id="loginPassword" class="login-input" placeholder="პაროლი" autocomplete="current-password" required>
+        <img src="img/medic-logo.png" alt="მედიკი" class="login-logo">
+        <label for="loginEmail">ელ-ფოსტა</label>
+        <input type="email" id="loginEmail" class="login-input" autocomplete="username" required>
+        <label for="loginPassword">პაროლი</label>
+        <input type="password" id="loginPassword" class="login-input" autocomplete="current-password" required>
         <button type="submit" class="login-btn" id="loginBtn">შესვლა</button>
-        <div id="loginError" role="alert" style="color:red; font-size:12px; margin-top:10px; display:none;">არასწორი მონაცემები</div>
+        <div id="loginError" role="alert" class="login-error" style="display:none;">არასწორი მონაცემები</div>
     </form>
 </div>
 
 <div class="notif-toasts" id="notifToasts"></div>
-<div class="container" id="mainContainer" style="display:none;">
 
-    <!-- Datalist For Client Search & Users -->
-    <datalist id="clientsDatalist"></datalist>
-    <datalist id="usersDatalist"></datalist>
-    <datalist id="leadsDatalist"></datalist>
-    <datalist id="wonLeadsDatalist"></datalist>
+<datalist id="clientsDatalist"></datalist>
+<datalist id="usersDatalist"></datalist>
+<datalist id="leadsDatalist"></datalist>
+<datalist id="wonLeadsDatalist"></datalist>
 
-    <!-- Upload wrapper will only show for admin -->
-    <div class="upload-wrapper" id="uploadWrapper" style="display:none;">
-        <div class="upload-zone">
-            <label for="excelFile" class="upload-btn">📁 1. სტოკის ბაზის განახლება</label>
-            <input type="file" id="excelFile" accept=".xlsx, .xls" style="display:none;" onchange="handleFileUpload(event)">
-            <div id="uploadStatus" class="upload-status">სტოკი იტვირთება ბაზიდან...</div>
+<div class="app" id="mainContainer" style="display:none;">
+
+    <!-- ======================= გვერდითი მენიუ (js/nav.js) ======================= -->
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <span class="brand-mark"><img src="img/medic-mark.png" alt=""></span>
+            <span class="brand-name">მედიკი CRM</span>
         </div>
-
-        <div class="upload-zone">
-            <label for="clientFile" class="upload-btn">🤝 2. კონტრაგენტების განახლება</label>
-            <input type="file" id="clientFile" accept=".xlsx, .xls" style="display:none;" onchange="handleClientUpload(event)">
-            <div id="clientUploadStatus" class="upload-status">კონტრაგენტები იტვირთება ბაზიდან...</div>
+        <nav class="nav" aria-label="მთავარი მენიუ">
+            <button type="button" class="nav-item" data-view="dashboard" title="მთავარი" onclick="openDashboard()"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="nav-label">მთავარი</span></button>
+        <div class="nav-group" data-group="sales">
+            <button type="button" class="nav-group-head" aria-expanded="true" onclick="toggleNavGroup('sales')"><span>გაყიდვები</span><svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+            <div class="nav-group-items">
+            <button type="button" class="nav-item" data-view="companies" title="კომპანიები" onclick="openCompanies()"><svg class="ic" aria-hidden="true"><use href="#i-company"/></svg><span class="nav-label">კომპანიები</span><span class="nav-badge" id="navCompaniesBadge" style="display:none;"></span></button>
+            <button type="button" class="nav-item" data-view="pipeline" title="მილსადენი" onclick="openPipeline()"><svg class="ic" aria-hidden="true"><use href="#i-pipeline"/></svg><span class="nav-label">მილსადენი</span><span class="nav-badge" id="navLeadsBadge" style="display:none;"></span></button>
+            <button type="button" class="nav-item" data-view="backlog" title="ბექლოგი" onclick="openBacklog()"><svg class="ic" aria-hidden="true"><use href="#i-tasks"/></svg><span class="nav-label">ბექლოგი</span><span class="nav-badge" id="navTasksBadge" style="display:none;"></span></button>
+            <button type="button" class="nav-item" data-view="catalog" title="კატალოგები" onclick="openCatalog()"><svg class="ic" aria-hidden="true"><use href="#i-catalog"/></svg><span class="nav-label">კატალოგები</span></button>
+            <button type="button" class="nav-item" data-view="history" title="რეალიზაციის ისტორია" onclick="openHistoryModal()"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span class="nav-label">რეალიზაციის ისტორია</span></button>
+            <button type="button" class="nav-item" data-view="analytics" title="ანალიტიკა" onclick="openAnalytics()"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span class="nav-label">ანალიტიკა</span></button>
+            </div>
         </div>
-
-        <div class="upload-zone">
-            <label for="auxFile" class="upload-btn">📝 3. მახასიათებლების განახლება</label>
-            <input type="file" id="auxFile" accept=".xlsx, .xls" style="display:none;" onchange="handleAuxUpload(event)">
-            <div id="auxUploadStatus" class="upload-status">ინფორმაცია იტვირთება ბაზიდან...</div>
+        <div class="nav-group" data-group="docs">
+            <button type="button" class="nav-group-head" aria-expanded="true" onclick="toggleNavGroup('docs')"><span>დოკუმენტები</span><svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+            <div class="nav-group-items">
+            <button type="button" class="nav-item" data-view="invoice" title="კომერციული შეთავაზება" onclick="openInvoice()"><svg class="ic" aria-hidden="true"><use href="#i-offer"/></svg><span class="nav-label">კომერციული შეთავაზება</span></button>
+            <button type="button" class="nav-item" data-view="order" title="შეკვეთა" onclick="openOrderModal()"><svg class="ic" aria-hidden="true"><use href="#i-order"/></svg><span class="nav-label">შეკვეთა</span></button>
+            <button type="button" class="nav-item" data-view="contracts" title="კონტრაქტი" onclick="openContractPicker()"><svg class="ic" aria-hidden="true"><use href="#i-contract"/></svg><span class="nav-label">კონტრაქტი</span></button>
+            </div>
         </div>
-
-        <div class="upload-zone">
-            <label for="historyFile" class="upload-btn">📈 4. ისტორიის განახლება</label>
-            <input type="file" id="historyFile" accept=".xlsx, .xls" style="display:none;" onchange="handleHistoryUpload(event)">
-            <div id="historyUploadStatus" class="upload-status">ისტორია იტვირთება ბაზიდან...</div>
+        <div class="nav-group" data-group="stock">
+            <button type="button" class="nav-group-head" aria-expanded="true" onclick="toggleNavGroup('stock')"><span>სტოკი</span><svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+            <div class="nav-group-items">
+            <button type="button" class="nav-item" data-view="stock" title="არსებული სტოკი" onclick="openStock()"><svg class="ic" aria-hidden="true"><use href="#i-stock"/></svg><span class="nav-label">არსებული სტოკი</span></button>
+            <button type="button" class="nav-item" title="ექსპორტი" onclick="openExportModal()"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="nav-label">ექსპორტი</span></button>
+            </div>
         </div>
-
-        <div class="upload-zone">
-            <label class="upload-btn" onclick="saveTarget()">🎯 თვის გეგმის შენახვა</label>
-            <input type="number" id="monthlyTargetInput" placeholder="თვის გეგმა (₾)" style="width: 100%; box-sizing: border-box; margin-top: 10px; padding: 8px; border-radius:6px; border:1px solid var(--border);">
-            <input type="number" id="monthlyAchievedInput" placeholder="ფაქტიური (₾)" style="width: 100%; box-sizing: border-box; margin-top: 10px; padding: 8px; border-radius:6px; border:1px solid var(--border);">
+        <div class="nav-group" data-group="admin" id="navAdminGroup" style="display:none;">
+            <button type="button" class="nav-group-head" aria-expanded="true" onclick="toggleNavGroup('admin')"><span>ადმინისტრირება</span><svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+            <div class="nav-group-items">
+            <button type="button" class="nav-item" data-view="data" title="მონაცემების განახლება" onclick="openDataPage()"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="nav-label">მონაცემების განახლება</span></button>
+            </div>
         </div>
-    </div>
+        </nav>
+        <button type="button" class="nav-item nav-logout" title="გასვლა" onclick="handleLogout()"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg><span class="nav-label">გასვლა</span></button>
+    </aside>
+    <div class="sidebar-scrim" onclick="closeMobileNav()"></div>
 
-    <!-- Toolbar -->
-    <div class="toolbar">
-        <input type="text" id="searchInput" placeholder="მოძებნე დასახელება, ბრენდი ან კოდი..." oninput="debouncedUpdateUI()">
-        <button class="btn-calc" onclick="openInvoice()">📄 კომერციული შეთავაზება</button>
-        <button class="btn-calc" style="background:#8b5cf6;" onclick="openOrderModal()">📦 შეკვეთა</button>
-        <button class="btn-calc" style="background:#3b82f6; margin-left:10px;" onclick="openPipeline()">📊 მილსადენი</button>
-
-        <button class="btn-calc" style="background:#eab308; margin-left:10px;" onclick="openBacklog()">📋 ბექლოგი</button>
-        <button class="btn-calc" style="background:#059669; margin-left:10px;" onclick="openContractPicker()">📝 კონტრაქტი</button>
-
-        <button class="btn-calc" style="background:#0ea5e9; margin-left:10px;" onclick="openHistoryModal()">📈 რეალიზაციის ისტორია</button>
-        <button class="btn-calc" style="background:#16a34a;" onclick="openExportModal()">📥 ექსპორტი</button>
-        <button class="btn-calc" style="background:#4f46e5; margin-left:10px;" onclick="openAnalytics()">📈 ანალიტიკა</button>
-        <span class="notif-wrapper">
-            <button class="btn-calc notif-bell" onclick="toggleNotifications(event)" title="შეტყობინებები">🔔<span class="notif-badge" id="notifBadge" style="display:none;">0</span></button>
-            <div class="notif-panel" id="notifPanel" style="display:none;">
-                <div class="notif-panel-head">
-                    <span>🔔 შეტყობინებები</span>
-                    <button type="button" onclick="markAllNotificationsRead(event)">ყველა წაკითხულია</button>
+    <div class="main">
+        <header class="topbar">
+            <button type="button" class="icon-btn" id="navToggle" aria-label="მენიუს ჩაკეცვა / გაშლა" aria-controls="sidebar" aria-expanded="true" onclick="toggleSidebar()"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+            <h1 id="viewTitle">მთავარი</h1>
+            <span id="welcomeMessage" class="welcome" style="display:none;"></span>
+            <span class="notif-wrapper">
+                <button type="button" class="icon-btn notif-bell" onclick="toggleNotifications(event)" title="შეტყობინებები" aria-label="შეტყობინებები"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="notif-badge" id="notifBadge" style="display:none;">0</span></button>
+                <div class="notif-panel" id="notifPanel" style="display:none;">
+                    <div class="notif-panel-head">
+                        <span>შეტყობინებები</span>
+                        <button type="button" onclick="markAllNotificationsRead(event)">ყველა წაკითხულია</button>
+                    </div>
+                    <div id="notifList"></div>
                 </div>
-                <div id="notifList"></div>
+            </span>
+        </header>
+
+        <!-- ======================= მთავარი: დეშბორდი (js/dashboard.js) ======================= -->
+        <section class="view" id="dashboardView">
+            <div class="panel target" id="targetContainer">
+                <div class="target-head">
+                    <div class="target-text" id="targetText">მიმდინარე თვის გეგმა: იტვირთება...</div>
+                    <div class="target-pace" id="targetPace"></div>
+                </div>
+                <div class="target-track">
+                    <div class="progress-bg"><div class="progress-bar" id="progressBar"></div></div>
+                    <span class="target-today" id="targetToday" style="display:none;"></span>
+                </div>
             </div>
-        </span>
-        <button class="btn-calc" style="background:#ef4444;" onclick="handleLogout()">🚪 გასვლა</button>
 
-        <div class="margin-controls">
-            <span id="welcomeMessage" style="display:none; font-weight:bold; color:var(--primary); margin-right:15px; padding-right:15px; border-right:2px solid var(--border);"></span>
-
-            <div id="usdControlBox" style="display:none; align-items:center; margin-right: 15px;">
-                <label style="margin-right: 5px;">USD კურსი:</label>
-                <input type="number" id="usdRateInput" value="2.75" step="0.01" style="width:70px; padding: 6px; font-size:13px;" onchange="updateUsdRate(this.value)">
+            <div class="view-tools">
+                <div class="segmented" id="dashPeriod" role="group" aria-label="პერიოდი">
+                    <button type="button" data-period="month" onclick="setDashboardPeriod('month')">ეს თვე</button>
+                    <button type="button" data-period="quarter" onclick="setDashboardPeriod('quarter')">ეს კვარტალი</button>
+                    <button type="button" data-period="year" onclick="setDashboardPeriod('year')">ეს წელი</button>
+                </div>
+                <span class="view-note" id="dashNote"></span>
             </div>
 
-            <label>სტანდ. მარჟა: <b id="marginVal">35</b>%</label>
-            <input type="range" id="marginRange" min="5" max="80" value="35" oninput="scheduleUpdateUI()">
-        </div>
-    </div>
+            <div class="panel figures" id="dashFigures"></div>
 
-    <!-- მოტივაციური ბანერები (js/promos.js) -->
-    <div class="promo-section" id="promoSection" style="display:none;"></div>
+            <div class="dash-grid">
+                <div class="panel span-8">
+                    <div class="panel-head"><h2>რეალიზაცია თვეების მიხედვით</h2><span>ბოლო 12 თვე, ₾</span></div>
+                    <div class="chart-box"><canvas id="dashSalesChart" role="img"></canvas><div class="empty" id="dashSalesEmpty" style="display:none;"></div></div>
+                </div>
+                <div class="panel span-4">
+                    <div class="panel-head"><h2>აქტიური მილსადენი</h2><button type="button" class="link-btn" onclick="openPipeline()">გახსნა</button></div>
+                    <div id="dashStages"></div>
+                </div>
 
-    <div class="target-container" id="targetContainer">
-        <div class="target-text" id="targetText">მიმდინარე თვის გეგმა: იტვირთება...</div>
-        <div class="progress-bg">
-            <div class="progress-bar" id="progressBar"></div>
-        </div>
-    </div>
+                <div class="stack span-8">
+                    <div class="panel" id="dashStock"></div>
+                    <div class="panel">
+                        <div class="panel-head"><h2>შესავსები მარაგი</h2><span>იყიდება, მაგრამ დარჩა 2 ან ნაკლები</span></div>
+                        <div id="dashReorder"></div>
+                    </div>
+                </div>
+                <div class="panel span-4">
+                    <div class="panel-head"><h2>ყურადღება სჭირდება</h2></div>
+                    <div id="dashAttention"></div>
+                </div>
 
-    <div class="summary-bar" id="summaryBar">
-        <div class="summary-card"><div class="summary-val">0</div><div class="summary-label">პოზიცია მენიუში</div></div>
-        <div class="summary-card"><div class="summary-val">0</div><div class="summary-label">პროდუქცია სტოკზე</div></div>
-        <div class="summary-card"><div class="summary-val">0.00 ₾</div><div class="summary-label">ჯამური თვითღ.</div></div>
-        <div class="summary-card"><div class="summary-val">0.00 ₾</div><div class="summary-label">პოტენციური გაყიდვა</div></div>
-    </div>
+                <div class="panel span-6">
+                    <div class="panel-head"><h2>ყველაზე გაყიდვადი პროდუქტები</h2><span class="dash-period-label"></span></div>
+                    <div id="dashTopProducts"></div>
+                </div>
+                <div class="panel span-6">
+                    <div class="panel-head"><h2>უმსხვილესი მყიდველები</h2><span class="dash-period-label"></span></div>
+                    <div id="dashTopClients"></div>
+                </div>
 
-    <div id="productContainer">
-        <p style="text-align:center; padding:50px; color: var(--text-light);">სტოკი იტვირთება სისტემიდან, გთხოვთ დაელოდოთ... ⏳</p>
-    </div>
-</div>
-
-<!-- ======================= CONTRACT TEMPLATE PICKER ======================= -->
-<div class="modal-overlay" id="contractPickerModal" style="z-index: 1006;">
-    <div class="modal" style="max-width: 660px; padding: 25px;">
-        <div class="modal-header">
-            <span>📝 აირჩიეთ კონტრაქტის ტიპი</span>
-            <div class="close-btn" onclick="closeContractPicker()">✕</div>
-        </div>
-        <div id="contractPickerGrid" class="c-pick-grid"></div>
-    </div>
-</div>
-
-<!-- ======================= CONTRACT GENERATOR ======================= -->
-<div class="modal-overlay" id="contractModal" style="z-index: 1005;">
-    <div class="modal" style="max-width: 1400px; padding: 25px;">
-        <div class="modal-header">
-            <span id="contractModalTitle">📝 ხელშეკრულებების გენერატორი</span>
-            <div style="display:flex; gap:10px; align-items:center;">
-                <button class="btn-schedule" onclick="backToContractPicker()">↩ სხვა ტიპი</button>
-                <button class="btn-word" onclick="downloadContractWord()">📥 ჩამოტვირთვა Word-ში (.doc)</button>
-                <div class="close-btn" onclick="closeContractModal()">✕</div>
+                <div class="panel span-12" id="dashManagersPanel">
+                    <div class="panel-head"><h2>მენეჯერები</h2><span class="dash-period-label"></span></div>
+                    <div id="dashManagers"></div>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <div class="contract-container">
-            <!-- Form Area -->
-            <div class="contract-form" id="contractFormArea"></div>
-
-            <!-- Preview Area -->
-            <div class="contract-preview-box">
-                <div id="contractPrintArea"></div>
+        <!-- ======================= არსებული სტოკი (js/stock.js) ======================= -->
+        <section class="view" id="stockView">
+            <div class="view-tools">
+                <div class="search-box"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="text" id="searchInput" placeholder="დასახელება, ბრენდი ან კოდი" oninput="debouncedUpdateUI()"></div>
+                <select id="stockFamilyFilter" aria-label="კატეგორია" onchange="updateUI()"><option value="">ყველა კატეგორია</option></select>
+                <select id="stockQtyFilter" aria-label="ნაშთი" onchange="updateUI()">
+                    <option value="">ნებისმიერი ნაშთი</option>
+                    <option value="in">ნაშთშია</option>
+                    <option value="low">დარჩა 1–2 ცალი</option>
+                    <option value="out">ამოწურულია</option>
+                </select>
+                <div class="margin-controls">
+                    <label for="marginRange">სტანდ. მარჟა <b><span id="marginVal">35</span>%</b></label>
+                    <input type="range" id="marginRange" min="5" max="80" value="35" oninput="scheduleUpdateUI()">
+                </div>
+                <button type="button" class="btn btn-ghost push" onclick="openExportModal()"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>ექსპორტი</button>
             </div>
-        </div>
-    </div>
-</div>
-<!-- ======================= END CONTRACT MODAL ======================= -->
+            <div class="panel figures" id="summaryBar"></div>
+            <div id="productContainer"><p class="empty">სტოკი იტვირთება...</p></div>
+        </section>
 
-<!-- History Modal -->
-<div class="modal-overlay" id="historyModal">
-    <div class="modal">
-        <div class="modal-header">
-            <span>📈 გაყიდვების ისტორია</span>
-            <div class="close-btn" onclick="closeHistoryModal()">✕</div>
-        </div>
-        <div class="invoice-controls">
-            <input type="text" id="historySearch" placeholder="🔍 მოძებნე კლინიკა, ს/კ, კოდი, დასახელება ან თარიღი..." oninput="debouncedRenderHistory()" style="width: 100%; box-sizing: border-box;">
-        </div>
-        <div style="flex: 1; overflow-y: auto; background: white; border: 1px solid var(--border); border-radius: 8px; min-height: 400px;">
+        <!-- ======================= მილსადენი ======================= -->
+        <section class="view view-board" id="pipelineModal">
+            <div class="view-tools">
+                <div class="search-box"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="text" id="pipelineFilterAdmin" placeholder="მეილი, კლინიკა ან ინტერესი" oninput="renderPipeline()"></div>
+                <input type="month" id="pipelineMonthFilter" onchange="renderPipeline()" title="ლიდების ფილტრი თვის მიხედვით" aria-label="თვე">
+                <button type="button" class="btn btn-primary push" onclick="openLeadModal()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>ახალი ლიდი</button>
+            </div>
+            <div class="kanban-board" id="kanbanBoard"></div>
+        </section>
+
+        <!-- ======================= ბექლოგი ======================= -->
+        <section class="view view-board" id="backlogModal">
+            <div class="view-tools">
+                <div class="search-box" id="taskFilterBox"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="text" id="taskFilterAdmin" placeholder="ძიება ტასკებში" oninput="renderBacklog()"></div>
+                <button type="button" class="btn btn-primary push" onclick="openTaskModal()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>ახალი ტასკი</button>
+            </div>
+            <div class="kanban-board" id="taskBoard"></div>
+        </section>
+
+        <!-- ======================= რეალიზაციის ისტორია ======================= -->
+        <section class="view" id="historyModal">
+            <div class="view-tools">
+                <div class="search-box wide"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="text" id="historySearch" placeholder="კლინიკა, ს/კ, კოდი, დასახელება ან თარიღი" oninput="debouncedRenderHistory()"></div>
+                <span class="view-note">ნაჩვენებია მაქსიმუმ 300 ჩანაწერი</span>
+            </div>
+            <div class="panel table-panel">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>თარიღი</th><th>კოდი</th><th>დასახელება</th><th>მყიდველი</th><th>ს/კ</th><th class="num">რაოდ.</th><th class="num">ფასი (₾)</th><th class="num">თანხა (₾)</th></tr>
+                    </thead>
+                    <tbody id="historyTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ======================= ანალიტიკა ======================= -->
+        <section class="view" id="analyticsModal">
+            <div class="view-tools">
+                <input type="month" id="analyticsMonthFilter" onchange="renderAnalytics()" title="აირჩიეთ თვე" aria-label="თვე">
+            </div>
+            <div class="panel figures" id="analyticsSummary"></div>
+            <div class="dash-grid">
+                <div class="panel span-4">
+                    <div class="panel-head"><h2>კონვერსია</h2><span>რაოდენობა</span></div>
+                    <div class="chart-box tall"><canvas id="conversionChart"></canvas></div>
+                </div>
+                <div class="panel span-8">
+                    <div class="panel-head"><h2>მენეჯერების შედეგები</h2><span>ათასი ₾</span></div>
+                    <div class="chart-box tall"><canvas id="managerChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= კონტრაქტი ======================= -->
+        <section class="view" id="contractPickerModal">
+            <p class="view-lead">აირჩიეთ კონტრაქტის ტიპი</p>
+            <div id="contractPickerGrid" class="c-pick-grid"></div>
+        </section>
+        <section class="view view-fill" id="contractModal">
+            <div class="view-tools">
+                <button type="button" class="btn btn-ghost" onclick="backToContractPicker()"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>სხვა ტიპი</button>
+                <b id="contractModalTitle"></b>
+                <button type="button" class="btn btn-primary push" onclick="downloadContractWord()"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>ჩამოტვირთვა Word-ში</button>
+            </div>
+            <div class="contract-container">
+                <div class="contract-form" id="contractFormArea"></div>
+                <div class="contract-preview-box">
+                    <div id="contractPrintArea"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= ინვოისი / კომერციული შეთავაზება ======================= -->
+        <section class="view" id="companiesView">
+            <div class="view-tools">
+                <div class="search-box"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="text" id="companySearch" placeholder="კომპანია, ს/კ ან საკონტაქტო პირი" oninput="renderCompanies()"></div>
+                <select id="companyFilter" aria-label="ფილტრი" onchange="renderCompanies()">
+                    <option value="">ყველა კომპანია</option>
+                    <option value="mine">ჩემი კომპანიები</option>
+                    <option value="care">ყურადღება სჭირდება</option>
+                </select>
+                <div class="segmented" id="companiesLayout" role="group" aria-label="ხედი">
+                    <button type="button" data-layout="cards" onclick="setCompaniesLayout('cards')">ბარათები</button>
+                    <button type="button" data-layout="list" onclick="setCompaniesLayout('list')">სია</button>
+                </div>
+                <button type="button" class="btn btn-primary push" onclick="openCompanyForm()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>ახალი კომპანია</button>
+            </div>
+            <div class="panel" id="companyBirthdays" style="display:none;"></div>
+            <div id="companiesList"></div>
+        </section>
+        <section class="view" id="companyView">
+            <div class="view-tools">
+                <button type="button" class="btn btn-ghost" onclick="openCompanies()"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>ყველა კომპანია</button>
+                <button type="button" class="btn btn-ghost push" onclick="openCompanyForm(companyId)">რედაქტირება</button>
+            </div>
+            <p class="empty" id="companyMissing" style="display:none;"></p>
+            <div class="co-page" id="companyBody">
+                <div class="co-head" id="companyHead"></div>
+                <div class="panel figures" id="companyFigures"></div>
+                <div class="co-columns">
+                    <div class="panel">
+                        <div class="segmented co-tabs" id="companyTabs" role="group" aria-label="განყოფილებები">
+                            <button type="button" data-tab="timeline" onclick="setCompanyTab('timeline')">ისტორია</button>
+                            <button type="button" data-tab="purchases" onclick="setCompanyTab('purchases')">შესყიდვები</button>
+                            <button type="button" data-tab="leads" onclick="setCompanyTab('leads')">ლიდები</button>
+                        </div>
+                        <div id="companyTimelineTools">
+                            <div class="co-quick" id="companyQuickAdd" role="group" aria-label="ჩანაწერის დამატება"></div>
+                            <select id="companyEventFilter" aria-label="ჩანაწერის ტიპი" onchange="renderCompany()"></select>
+                        </div>
+                        <div id="companyTabBody"></div>
+                    </div>
+                    <div class="stack co-side">
+                        <div class="panel" id="companyNext"></div>
+                        <div class="panel">
+                            <div class="panel-head"><h2>საკონტაქტო პირები</h2><button type="button" class="link-btn" onclick="openContactForm()">დამატება</button></div>
+                            <ul class="ct-list" id="companyContacts"></ul>
+                        </div>
+                        <div class="panel">
+                            <div class="panel-head"><h2>ინფორმაცია</h2></div>
+                            <dl class="co-info" id="companyInfo"></dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="view" id="catalogView">
+            <div class="view-tools">
+                <div class="search-box"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="text" id="catalogSearch" placeholder="დასახელება, ბრენდი ან მომწოდებელი" oninput="renderCatalog()"></div>
+                <button type="button" class="btn btn-primary push" id="catalogAddBtn" style="display:none;" onclick="openCatalogProduct()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>ახალი პროდუქტი</button>
+            </div>
+            <div class="cat-tabs" id="catalogTabs" role="group" aria-label="კატალოგები"></div>
+            <div class="cat-grid" id="catalogGrid"></div>
+            <div class="cat-selection" id="catalogSelectionBar" style="display:none;">
+                <b id="catalogSelectionCount"></b>
+                <button type="button" class="btn btn-ghost push" onclick="clearCatalogSelection()">გასუფთავება</button>
+                <button type="button" class="btn btn-primary" onclick="sendCatalogToInvoice()"><svg class="ic" aria-hidden="true"><use href="#i-offer"/></svg>ინვოისში / შეთავაზებაში დამატება</button>
+            </div>
+        </section>
+        <section class="view" id="invoiceModal">
+            <div class="invoice-controls">
+                <div class="control-row">
+                    <div class="live-search-container">
+                        <input type="text" id="invoiceLiveSearch" placeholder="სტოკი ან კატალოგი: კოდი ან სახელი / ახალი კოდი" oninput="handleInvoiceSearch()" onkeydown="if (event.key === 'Enter') addCustomItem()">
+                        <div id="invoiceSearchResults" class="live-search-results"></div>
+                    </div>
+                    <input type="text" id="invoiceCustomName" placeholder="დასახელება (ხელით დასამატებელი პროდუქტისთვის)" onkeydown="if (event.key === 'Enter') addCustomItem()">
+                    <button type="button" class="btn btn-ghost" onclick="addCustomItem()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>დამატება</button>
+                </div>
+                <div class="control-row">
+                    <input type="text" id="invoiceClientSearch" list="clientsDatalist" placeholder="კლინიკა ან ს/კ" onchange="updateInvoiceHeader()">
+                    <input type="text" id="invoiceLeadTarget" list="leadsDatalist" placeholder="ლიდი, რომელსაც მიებმება">
+                    <button type="button" class="btn btn-ghost" onclick="attachInvoiceToLead(this)"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>ლიდზე მიბმა</button>
+                    <button type="button" class="btn btn-primary" onclick="generatePDF()"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>PDF</button>
+                </div>
+            </div>
+        <div id="invoicePrintArea">
+            <div class="invoice-header-info">
+                <div>
+                    <div class="invoice-brand">
+                        <img id="invLogo" alt="მედიკი" style="height: 80px; width: auto;">
+                        <span style="font-weight: 600; color: #3d0a4a;">შპს "თბილისი მედიკ" ს/კ: 404865286</span>
+                    </div>
+                    <!-- დოკუმენტის ტიპი სავალდებულოა; PDF-სა და ლიდზე მიმაგრებულ ასლში მხოლოდ არჩეული სათაური ჩანს -->
+                    <select id="invDocType" class="hide-on-pdf invoice-doc-type" onchange="updateInvoiceDocType()">
+                        <option value="">— აირჩიეთ დოკუმენტის ტიპი —</option>
+                        <option value="invoice">ინვოისი</option>
+                        <option value="offer">კომერციული შეთავაზება</option>
+                    </select>
+                    <h2 id="invDocTitle" class="invoice-doc-title" style="margin: 0 0 10px 0; color: #1D9E75;"></h2>
+                    <p style="margin: 0 0 5px 0; color: var(--text-light);"><span id="invNumberLabel">ინვოისის</span> #: <span id="invNumber" style="font-weight: 600; color: var(--text-dark);"></span></p>
+                    <p style="margin: 0; color: var(--text-light);">თარიღი: <span id="invDate"></span></p>
+                </div>
+                <div class="client-info" id="clientDisplay">
+                    <h3>კონტრაგენტი არ არის არჩეული</h3>
+                    <p>ს/კ: -</p>
+                </div>
+            </div>
             <table class="calc-table">
-                <thead style="position: sticky; top: 0; z-index: 1; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+               <thead>
                     <tr>
-                        <th style="width: 10%;">თარიღი</th>
-                        <th style="width: 10%;">კოდი</th>
-                        <th style="width: 28%;">დასახელება</th>
-                        <th style="width: 22%;">მყიდველი</th>
-                        <th style="width: 10%;">ს/კ</th>
-                        <th style="width: 5%;">რაოდ.</th>
+                        <th style="width: 8%;">სურათი</th>
+                        <th class="hide-on-pdf" style="width: 7%;">კოდი</th>
+                        <th style="width: 12%;">დასახელება</th>
+                        <th style="width: 8%;">ბრენდი, მოდელი</th>
+                        <th style="width: 20%;">მახასიათებლები</th>
                         <th style="width: 7%;">ფასი (₾)</th>
-                        <th style="width: 8%;">თანხა (₾)</th>
+                        <th style="width: 7%;">ფასი ($)</th>
+                        <th style="width: 6%;">რაოდ.</th>
+                        <th style="width: 7%;">ჯამი (₾)</th>
+                        <th style="width: 8%;">მიწოდება</th>
+                        <th style="width: 6%;">ქვეყანა</th>
+                        <th style="width: 6%;">გარანტია</th>
+                        <th class="hide-on-pdf" style="width: 5%;">მარჟა</th>
+                        <th class="hide-on-pdf" style="width: 40px;">წაშლა</th>
                     </tr>
                 </thead>
-                <tbody id="historyTableBody"></tbody>
+                <tbody id="calcTableBody"></tbody>
             </table>
+            <div class="calc-totals">
+                <div class="total-box">
+                    <div style="font-size: 14px; color: var(--text-light); text-transform: uppercase;">სულ გადასახდელი:</div>
+                    <span id="calcTotalRetail" style="color: var(--primary); font-size: 26px; font-weight: bold;">0 ₾</span>
+                </div>
+            </div>
+
+            <div style="text-align:right; font-size:13px; font-weight:bold; color:var(--text-dark); margin-top:10px;">
+                <span id="invValidityLabel">ინვოისი</span> ვალიდურია 10 დღის მანძილზე
+            </div>
+
+            <div class="invoice-footer">
+                <div class="bank-details"><!-- ივსება main.js-ით (COMPANY) --></div>
+                <div class="stamp-box"><img src="https://firebasestorage.googleapis.com/v0/b/stockpipeline-2c77b.firebasestorage.app/o/products%2Fstamp.png?alt=media" onerror="imageFallbackStamp(this)" alt="ბეჭედი"></div>
+            </div>
         </div>
-        <div style="text-align:right; margin-top:15px; font-size:12px; color:var(--text-light);">
-            *ნაჩვენებია მაქსიმუმ 300 ჩანაწერი ძიების შედეგიდან სისტემის სისწრაფის შესანარჩუნებლად.
+        </section>
+
+        <!-- ======================= შეკვეთა (საწყობისთვის) ======================= -->
+        <section class="view" id="orderModal">
+            <div class="invoice-controls">
+                <div class="control-row">
+                    <div class="live-search-container narrow">
+                        <input type="text" id="orderCodeInput" placeholder="პროდუქტის კოდი" oninput="handleOrderSearch()">
+                        <div id="orderSearchResults" class="live-search-results"></div>
+                    </div>
+                    <input type="text" id="orderNameInput" placeholder="დასახელება" readonly>
+                    <input type="number" id="orderPriceInput" class="short" placeholder="ფასი" step="0.01">
+                    <input type="number" id="orderQtyInput" class="short" placeholder="რაოდენობა" value="1">
+                    <button type="button" class="btn btn-ghost" onclick="addOrderItem()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>დამატება</button>
+                </div>
+                <div class="control-row">
+                    <input type="text" id="orderClientSearch" list="clientsDatalist" placeholder="კლინიკა ან ს/კ" onchange="updateOrderHeader()">
+                    <input type="text" id="orderLeadTarget" list="wonLeadsDatalist" placeholder="მოგებული ლიდი, რომელსაც მიებმება">
+                    <button type="button" class="btn btn-ghost" onclick="attachOrderToLead(this)"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>ლიდზე მიბმა</button>
+                    <button type="button" class="btn btn-primary" onclick="generateOrderPDF()"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>ბეჭდვა / PDF</button>
+                </div>
+            </div>
+        <div class="order-print-area" id="orderPrintArea">
+            <div class="invoice-header-info">
+                <div>
+                    <h2 style="margin: 0 0 10px 0; color: #8b5cf6;">ORDER / შეკვეთა</h2>
+                    <p style="margin: 0; color: var(--text-light);">თარიღი: <span id="orderDate"></span></p>
+                </div>
+                <div class="client-info" id="orderClientDisplay">
+                    <h3>კონტრაგენტი არ არის არჩეული</h3>
+                    <p>ს/კ: -</p>
+                </div>
+            </div>
+            <table class="calc-table">
+                <thead>
+                    <tr>
+                        <th style="width: 15%;">კოდი</th><th style="width: 40%;">დასახელება</th><th style="width: 15%;">ერთ. ფასი (₾)</th><th style="width: 10%;">რაოდ.</th><th style="width: 15%;">ჯამი (₾)</th><th class="hide-on-pdf" style="width: 5%;">წაშლა</th>
+                    </tr>
+                </thead>
+                <tbody id="orderTableBody"></tbody>
+            </table>
+            <div class="calc-totals">
+                <div class="total-box">
+                    <div style="font-size: 14px; color: var(--text-light); text-transform: uppercase;">ჯამური ღირებულება:</div>
+                    <span id="orderTotalAmount" style="color: #8b5cf6; font-size: 26px; font-weight: bold;">0.00 ₾</span>
+                </div>
+            </div>
         </div>
+        </section>
+
+        <!-- ======================= მონაცემების განახლება (მხოლოდ ადმინი) ======================= -->
+        <section class="view" id="dataView">
+            <div class="panel upload-wrapper" id="uploadWrapper">
+            <div class="upload-zone">
+                <div class="upload-info"><b>სტოკის ბაზა</b><span>პროდუქცია, თვითღირებულება და ნაშთი</span><div id="uploadStatus" class="upload-status">სტოკი იტვირთება ბაზიდან...</div></div>
+                <label for="excelFile" class="btn btn-ghost"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>აირჩიეთ Excel</label>
+                <input type="file" id="excelFile" accept=".xlsx, .xls" class="file-input" onchange="handleFileUpload(event)">
+            </div>
+            <div class="upload-zone">
+                <div class="upload-info"><b>კონტრაგენტები</b><span>კლინიკები და საიდენტიფიკაციო კოდები</span><div id="clientUploadStatus" class="upload-status">კონტრაგენტები იტვირთება ბაზიდან...</div></div>
+                <label for="clientFile" class="btn btn-ghost"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>აირჩიეთ Excel</label>
+                <input type="file" id="clientFile" accept=".xlsx, .xls" class="file-input" onchange="handleClientUpload(event)">
+            </div>
+            <div class="upload-zone">
+                <div class="upload-info"><b>მახასიათებლები</b><span>აღწერა, ქვეყანა და გარანტია შეთავაზებისთვის</span><div id="auxUploadStatus" class="upload-status">ინფორმაცია იტვირთება ბაზიდან...</div></div>
+                <label for="auxFile" class="btn btn-ghost"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>აირჩიეთ Excel</label>
+                <input type="file" id="auxFile" accept=".xlsx, .xls" class="file-input" onchange="handleAuxUpload(event)">
+            </div>
+            <div class="upload-zone">
+                <div class="upload-info"><b>რეალიზაციის ისტორია</b><span>რეალური გაყიდვები — დეშბორდის ციფრების წყარო</span><div id="historyUploadStatus" class="upload-status">ისტორია იტვირთება ბაზიდან...</div></div>
+                <label for="historyFile" class="btn btn-ghost"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>აირჩიეთ Excel</label>
+                <input type="file" id="historyFile" accept=".xlsx, .xls" class="file-input" onchange="handleHistoryUpload(event)">
+            </div>
+            </div>
+            <div class="panel data-form">
+                <div class="panel-head"><h2>თვის გეგმა</h2></div>
+                <label>გეგმა (₾)<input type="number" id="monthlyTargetInput"></label>
+                <label>ფაქტიური (₾)<input type="number" id="monthlyAchievedInput"></label>
+                <button type="button" class="btn btn-primary" onclick="saveTarget()">გეგმის შენახვა</button>
+            </div>
+            <div class="panel data-form team-panel">
+                <div class="panel-head"><h2>გუნდი</h2></div>
+                <p class="muted-note">ვისი მონიშვნა შეიძლება კომენტარში „@“-ით. სახელი კომენტარში „@სახელი“ ფორმით ჩაიწერება.</p>
+                <ul class="team-list" id="teamList"></ul>
+                <label>სახელი<input type="text" id="teamName" placeholder="მაგ: გიორგი"></label>
+                <label>ელ-ფოსტა<input type="email" id="teamEmail" placeholder="name@tbilisimedic.ge" onkeydown="if (event.key === 'Enter') addTeamMember()"></label>
+                <button type="button" class="btn btn-primary" onclick="addTeamMember()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>დამატება</button>
+            </div>
+            <div class="panel data-form" id="usdControlBox">
+                <div class="panel-head"><h2>USD კურსი</h2></div>
+                <label>1 USD, ₾<input type="number" id="usdRateInput" value="2.75" step="0.01" onchange="updateUsdRate(this.value)"></label>
+            </div>
+        </section>
     </div>
 </div>
 
-<!-- Pipeline Kanban Modal -->
-<div class="modal-overlay" id="pipelineModal">
-    <div class="modal">
+<!-- Lead Detail Drawer -->
+<div class="modal-overlay drawer-overlay" id="leadModal">
+    <div class="modal drawer">
         <div class="modal-header">
-            <div style="display:flex; align-items:center; gap: 15px;">
-                <span>📊 გაყიდვების მილსადენი (Pipeline)</span>
-                <input type="text" id="pipelineFilterAdmin" placeholder="🔍 ძიება: მეილით, კლინიკით, ინტერესით..." oninput="renderPipeline()" style="display:none; padding:5px 10px; border-radius:6px; border:1px solid var(--border); font-size:13px; width:280px;">
-                <input type="month" id="pipelineMonthFilter" onchange="renderPipeline()" style="padding:5px 10px; border-radius:6px; border:1px solid var(--border); font-size:13px; cursor:pointer;" title="მოგებული ლიდების ფილტრი თვის მიხედვით">
-            </div>
-
-            <div style="display:flex; gap:10px;">
-                <button class="btn-calc" style="background:var(--primary); font-size:14px; padding:5px 15px;" onclick="openLeadModal()">➕ ახალი ლიდი</button>
-                <div class="close-btn" onclick="closePipeline()">✕</div>
-            </div>
-        </div>
-
-        <div class="kanban-board" id="kanbanBoard"></div>
-    </div>
-</div>
-
-<!-- Lead Detail Modal -->
-<div class="modal-overlay" id="leadModal" style="z-index: 1001;">
-    <div class="modal" style="max-width: 500px; padding: 25px;">
-        <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; padding-bottom:15px; border-bottom: 2px solid #f1f5f9; flex-shrink:0;">
             <div>
-                <span id="leadModalTitle" style="display:block; font-size: 18px;">ახალი ლიდი</span>
-                <div id="leadAuthorDisplay" style="font-size:12px; color:#3b82f6; font-weight:600; margin-top:4px; display:none;"></div>
+                <span id="leadModalTitle">ახალი ლიდი</span>
+                <div id="leadAuthorDisplay" class="drawer-author" style="display:none;"></div>
             </div>
-            <div style="display:flex; gap:10px;">
-                <button class="btn-calc" id="leadDeleteBtn" style="display:none; background:#ef4444; padding:8px 15px; font-size:13px;" onclick="deleteLead()">🗑 წაშლა</button>
-                <button class="btn-calc" style="background:#3b82f6; padding:8px 15px; font-size:13px;" onclick="saveLead()">💾 შენახვა</button>
-                <div class="close-btn" onclick="closeLeadModal()">✕</div>
-            </div>
+            <button type="button" class="close-btn" aria-label="დახურვა" onclick="closeLeadModal()"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
 
-        <div style="overflow-y:auto; padding-right:10px; flex:1; margin-top: 15px;">
+        <div class="drawer-body">
             <input type="hidden" id="leadId">
+            <div class="guest-note" role="note" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#i-comment"/></svg><span>ეს ლიდი სხვა მენეჯერისაა — თქვენ კომენტარში მოგნიშნეს. შეგიძლიათ წაიკითხოთ და კომენტარი დაწეროთ (ის მაშინვე შეინახება).</span></div>
 
             <div class="lead-detail-section" id="leadManagerSection" style="display:none;">
                 <label>პასუხისმგებელი მენეჯერი (ელ-ფოსტა)</label>
@@ -289,30 +602,30 @@
             <div class="lead-detail-section">
                 <label>სტატუსი (სთეიჯი)</label>
                 <select id="leadStage" onchange="onLeadStageChange()">
-                    <option value="new">🆕 ახალი ლიდი</option>
-                    <option value="processing">⏳ ლიდის დამუშავება</option>
-                    <option value="with_sales">🧑‍💼 შეთავაზება სეილთანაა</option>
-                    <option value="offer">📄 შეთავაზება გაგზავნილია</option>
-                    <option value="negotiation">🤝 მოლაპარაკების პროცესი</option>
-                    <option value="delivery_planned">🚚 მიწოდება დაგეგმილია / გაფორმებულია</option>
-                    <option value="closed_won">✅ მოგებული (გაყიდული)</option>
-                    <option value="closed_lost">❌ წაგებული</option>
+                    <option value="new">ახალი ლიდი</option>
+                    <option value="processing">ლიდის დამუშავება</option>
+                    <option value="with_sales">შეთავაზება სეილთანაა</option>
+                    <option value="offer">შეთავაზება გაგზავნილია</option>
+                    <option value="negotiation">მოლაპარაკების პროცესი</option>
+                    <option value="delivery_planned">მიწოდება დაგეგმილია / გაფორმებულია</option>
+                    <option value="closed_won">მოგებული (გაყიდული)</option>
+                    <option value="closed_lost">წაგებული</option>
                 </select>
             </div>
             <div class="lead-detail-section" id="leadClosedAtSection" style="display:none;">
-                <label>📅 დახურვის თარიღი (ჩანს მხოლოდ სუპერ ადმინს)</label>
+                <label>დახურვის თარიღი (ჩანს მხოლოდ სუპერ ადმინს)</label>
                 <input type="date" id="leadClosedAt">
             </div>
             <div class="lead-detail-section">
-                <label>📁 ფაილის მიბმა (PDF / Excel)</label>
+                <label>ფაილის მიბმა (PDF / Excel)</label>
                 <input type="file" id="leadFileUpload" accept=".pdf, .xlsx, .xls" style="padding:5px;" onchange="handleLeadFileUpload(event)">
                 <div id="leadFileContainer" style="margin-top:5px; display:flex; flex-wrap:wrap; gap:5px;"></div>
             </div>
             <div class="lead-detail-section">
                 <label>კომენტარის დამატება</label>
                 <div style="display:flex; gap:10px;">
-                    <input type="text" id="leadNote" placeholder="ჩაწერეთ კომენტარი...">
-                    <button class="btn-calc" style="padding:10px;" onclick="addLeadNote()">დამატება</button>
+                    <input type="text" id="leadNote" placeholder="ჩაწერეთ კომენტარი... (@ — მონიშვნა)" onkeydown="if (event.key === 'Enter') addLeadNote()">
+                    <button class="btn btn-ghost" onclick="addLeadNote()">დამატება</button>
                 </div>
             </div>
 
@@ -321,43 +634,266 @@
                 <div class="lead-history" id="leadHistoryBox"></div>
             </div>
         </div>
+        <div class="drawer-foot">
+            <button type="button" class="btn btn-danger" id="leadDeleteBtn" style="display:none;" onclick="deleteLead()"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>წაშლა</button>
+            <button type="button" class="btn btn-primary" data-owner-only onclick="saveLead()">შენახვა</button>
+        </div>
     </div>
 </div>
 
-<!-- Backlog Kanban Modal -->
-<div class="modal-overlay" id="backlogModal">
-    <div class="modal">
+<!-- Task Detail Drawer -->
+<div class="modal-overlay drawer-overlay" id="companyFormModal">
+    <div class="modal drawer">
         <div class="modal-header">
-            <div style="display:flex; align-items:center; gap: 15px;">
-                <span>📋 ტასკების ბექლოგი (Backlog)</span>
-                <input type="text" id="taskFilterAdmin" placeholder="🔍 ძიება ტასკებში..." oninput="renderBacklog()" style="display:none; padding:5px 10px; border-radius:6px; border:1px solid var(--border); font-size:13px; width:280px;">
+            <span id="companyFormTitle"></span>
+            <button type="button" class="close-btn" aria-label="დახურვა" onclick="closeCompanyForm()"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="drawer-body">
+            <div class="lead-detail-section">
+                <label>კომპანიის სახელი</label>
+                <input type="text" id="coName" placeholder="მაგ: კლინიკა..." list="clientsDatalist" onchange="splitCompanyName()">
             </div>
-            <div style="display:flex; gap:10px;">
-                <button class="btn-calc" style="background:#eab308; font-size:14px; padding:5px 15px; color:#1e293b;" onclick="openTaskModal()">➕ ახალი ტასკი</button>
-                <div class="close-btn" onclick="closeBacklog()">✕</div>
+            <div class="field-pair">
+            <div class="lead-detail-section">
+                <label>ს/კ</label>
+                <input type="text" id="coIdCode" placeholder="შესყიდვების საჩვენებლად">
+            </div>
+            <div class="lead-detail-section">
+                <label>ტიპი</label>
+                <input type="text" id="coKind" placeholder="მაგ: საავადმყოფო">
+            </div>
+            </div>
+            <div class="field-pair">
+            <div class="lead-detail-section">
+                <label>მდგომარეობა</label>
+                <select id="coHealth"></select>
+            </div>
+            <div class="lead-detail-section">
+                <label>პასუხისმგებელი (ელ-ფოსტა)</label>
+                <input type="text" id="coOwner" placeholder="" list="usersDatalist">
+            </div>
+            </div>
+            <div class="field-pair">
+            <div class="lead-detail-section">
+                <label>შემდეგი ნაბიჯის თარიღი</label>
+                <input type="date" id="coNextDate">
+            </div>
+            <div class="lead-detail-section">
+                <label>შემდეგი ნაბიჯი</label>
+                <input type="text" id="coNextText" placeholder="მაგ: დარეკვა, ვიზიტი">
+            </div>
+            </div>
+            <div class="field-pair">
+            <div class="lead-detail-section">
+                <label>ტელეფონი</label>
+                <input type="text" id="coPhone" placeholder="">
+            </div>
+            <div class="lead-detail-section">
+                <label>ელ-ფოსტა</label>
+                <input type="text" id="coEmail" placeholder="">
+            </div>
+            </div>
+            <div class="lead-detail-section">
+                <label>ვებ-გვერდი</label>
+                <input type="text" id="coWebsite" placeholder="">
+            </div>
+            <div class="lead-detail-section">
+                <label>მისამართი</label>
+                <input type="text" id="coAddress" placeholder="">
+            </div>
+            <div class="lead-detail-section">
+                <label>აპარატურა კლიენტთან</label>
+                <textarea id="coEquipment" rows="3" placeholder="რა აპარატურა აქვს, როდის დამონტაჟდა, გარანტია..."></textarea>
+            </div>
+            <div class="lead-detail-section">
+                <label>დამატებითი ინფორმაცია</label>
+                <textarea id="coAbout" rows="3" placeholder=""></textarea>
             </div>
         </div>
-        <div class="kanban-board" id="taskBoard"></div>
+        <div class="drawer-foot">
+            <button type="button" class="btn btn-danger" id="companyDeleteBtn" onclick="deleteCompany()"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>წაშლა</button>
+            <button type="button" class="btn btn-primary" id="companySaveBtn" onclick="saveCompany()">შენახვა</button>
+        </div>
     </div>
 </div>
 
-<!-- Task Detail Modal -->
-<div class="modal-overlay" id="taskModal" style="z-index: 1002;">
-    <div class="modal" style="max-width: 500px; padding: 25px;">
-        <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; padding-bottom:15px; border-bottom: 2px solid #f1f5f9; flex-shrink:0;">
-            <div>
-                <span id="taskModalTitle" style="display:block; font-size: 18px;">ახალი ტასკი</span>
-                <div id="taskAuthorDisplay" style="font-size:12px; color:#3b82f6; font-weight:600; margin-top:4px; display:none;"></div>
+<div class="modal-overlay drawer-overlay" id="contactFormModal">
+    <div class="modal drawer">
+        <div class="modal-header">
+            <span id="contactFormTitle"></span>
+            <button type="button" class="close-btn" aria-label="დახურვა" onclick="closeContactForm()"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="drawer-body">
+            <div class="lead-detail-section">
+                <label>სახელი, გვარი</label>
+                <input type="text" id="ctName" placeholder="">
             </div>
-            <div style="display:flex; gap:10px;">
-                <button class="btn-calc" id="taskDeleteBtn" style="display:none; background:#ef4444; padding:8px 15px; font-size:13px;" onclick="deleteTask()">🗑 წაშლა</button>
-                <button class="btn-calc" style="background:#eab308; padding:8px 15px; font-size:13px; color:#1e293b;" onclick="saveTask()">💾 შენახვა</button>
-                <div class="close-btn" onclick="closeTaskModal()">✕</div>
+            <div class="lead-detail-section">
+                <label>თანამდებობა</label>
+                <input type="text" id="ctPosition" placeholder="მაგ: შესყიდვების მენეჯერი">
+            </div>
+            <div class="field-pair">
+            <div class="lead-detail-section">
+                <label>ტელეფონი</label>
+                <input type="text" id="ctPhone" placeholder="">
+            </div>
+            <div class="lead-detail-section">
+                <label>ელ-ფოსტა</label>
+                <input type="text" id="ctEmail" placeholder="">
+            </div>
+            </div>
+            <div class="lead-detail-section">
+                <label>დაბადების დღე (წელი არასავალდებულოა)</label>
+                <div class="birth-row"><input type="number" id="ctBirthDay" min="1" max="31" placeholder="დღე" aria-label="დღე"><select id="ctBirthMonth" aria-label="თვე"></select><input type="number" id="ctBirthYear" min="1900" placeholder="წელი" aria-label="წელი"></div>
+            </div>
+            <div class="lead-detail-section">
+                <label>პირადი შენიშვნები</label>
+                <textarea id="ctNote" rows="4" placeholder="ინტერესები, როგორ ურჩევნია კომუნიკაცია..."></textarea>
             </div>
         </div>
+        <div class="drawer-foot">
+            <button type="button" class="btn btn-danger" id="contactDeleteBtn" onclick="deleteContact()"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>წაშლა</button>
+            <button type="button" class="btn btn-primary" id="contactSaveBtn" onclick="saveContact()">შენახვა</button>
+        </div>
+    </div>
+</div>
 
-        <div style="overflow-y:auto; padding-right:10px; flex:1; margin-top: 15px;">
+<div class="modal-overlay drawer-overlay" id="eventFormModal">
+    <div class="modal drawer">
+        <div class="modal-header">
+            <span id="eventFormTitle"></span>
+            <button type="button" class="close-btn" aria-label="დახურვა" onclick="closeEventForm()"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="drawer-body">
+            <div class="field-pair">
+            <div class="lead-detail-section">
+                <label>ტიპი</label>
+                <select id="evType" onchange="syncEventAmount()"></select>
+            </div>
+            <div class="lead-detail-section">
+                <label>თარიღი</label>
+                <input type="date" id="evDate">
+            </div>
+            </div>
+            <div class="lead-detail-section">
+                <label>სათაური</label>
+                <input type="text" id="evTitle" placeholder="მოკლედ, რა მოხდა">
+            </div>
+            <div class="lead-detail-section">
+                <label>აღწერა</label>
+                <textarea id="evText" rows="6" placeholder="რაზე ისაუბრეთ, რა შეთანხმდა..."></textarea>
+            </div>
+            <div id="evAmountBox">
+            <div class="lead-detail-section">
+                <label>თანხა (₾)</label>
+                <input type="number" id="evAmount" min="0" step="any">
+            </div>
+            </div>
+            <div class="lead-detail-section">
+                <label>ფაილები (მაგ: გაგზავნილი შეთავაზება)</label>
+                <input type="file" id="evFileInput" multiple onchange="handleEventFile(event)">
+                <div id="evFiles" class="ev-files"></div>
+            </div>
+        </div>
+        <div class="drawer-foot">
+            <button type="button" class="btn btn-danger" id="eventDeleteBtn" onclick="deleteCompanyEvent()"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>წაშლა</button>
+            <button type="button" class="btn btn-primary" id="eventSaveBtn" onclick="saveCompanyEvent()">შენახვა</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay drawer-overlay" id="catalogModal">
+    <div class="modal drawer">
+        <div class="modal-header">
+            <span id="catalogModalTitle">ახალი პროდუქტი</span>
+            <button type="button" class="close-btn" aria-label="დახურვა" onclick="closeCatalogProduct()"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="drawer-body">
+            <div class="cat-photo-edit">
+                <div class="cat-photo" id="catPhotoBox"></div>
+                <div id="catPhotoActions">
+                    <label class="btn btn-ghost"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span id="catPhotoPickLabel">ფოტოს ატვირთვა</span><input type="file" class="file-input" accept="image/*" onchange="handleCatalogPhoto(event)"></label>
+                    <button type="button" class="btn btn-danger" id="catPhotoRemoveBtn" onclick="removeCatalogPhoto()">ფოტოს მოხსნა</button>
+                </div>
+            </div>
+            <fieldset id="catalogFields" class="plain-fieldset">
+                <div class="lead-detail-section">
+                    <label>კატალოგი</label>
+                    <select id="catCategory"></select>
+                </div>
+                <div class="lead-detail-section">
+                    <label>პროდუქტის დასახელება</label>
+                    <input type="text" id="catName" placeholder="მაგ: ავტოკლავი, 100 ლ">
+                </div>
+                <div class="field-pair">
+                <div class="lead-detail-section">
+                    <label>ბრენდი</label>
+                    <input type="text" id="catBrand" placeholder="">
+                </div>
+                <div class="lead-detail-section">
+                    <label>მოდელი</label>
+                    <input type="text" id="catModel" placeholder="">
+                </div>
+                </div>
+                <div class="lead-detail-section">
+                    <label>აღწერა</label>
+                    <textarea id="catDescription" rows="6" placeholder="მახასიათებლები, კომპლექტაცია..."></textarea>
+                </div>
+                <div class="field-pair">
+                <div class="lead-detail-section">
+                    <label>ფასი (₾)</label>
+                    <input type="number" id="catPriceGel" min="0" step="any" onchange="fillOtherCatalogPrice('gel')">
+                </div>
+                <div class="lead-detail-section">
+                    <label>ფასი ($)</label>
+                    <input type="number" id="catPriceUsd" min="0" step="any" onchange="fillOtherCatalogPrice('usd')">
+                </div>
+                </div>
+                <label class="cat-check"><input type="checkbox" id="catInStock" onchange="syncCatalogStockField()"> სტოკშია</label>
+                <div class="lead-detail-section">
+                    <label>მიწოდების ვადა (თუ სტოკში არ არის)</label>
+                    <input type="text" id="catLeadTime" placeholder="მაგ: 6–8 კვირა">
+                </div>
+                <div class="field-pair">
+                <div class="lead-detail-section">
+                    <label>მწარმოებელი ქვეყანა</label>
+                    <input type="text" id="catCountry" placeholder="">
+                </div>
+                <div class="lead-detail-section">
+                    <label>გარანტია</label>
+                    <input type="text" id="catWarranty" placeholder="მაგ: 2 წელი">
+                </div>
+                </div>
+                <div class="lead-detail-section">
+                    <label>მომწოდებელი (კლიენტის PDF-ში არ ჩანს)</label>
+                    <input type="text" id="catSupplier" placeholder="">
+                </div>
+                <div class="lead-detail-section">
+                    <label>შიდა შენიშვნა (კლიენტის PDF-ში არ ჩანს)</label>
+                    <textarea id="catNote" rows="2"></textarea>
+                </div>
+            </fieldset>
+        </div>
+        <div class="drawer-foot">
+            <button type="button" class="btn btn-danger" id="catalogDeleteBtn" onclick="deleteCatalogProduct()"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>წაშლა</button>
+            <button type="button" class="btn btn-primary" id="catalogSaveBtn" onclick="saveCatalogProduct()">შენახვა</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay drawer-overlay" id="taskModal">
+    <div class="modal drawer">
+        <div class="modal-header">
+            <div>
+                <span id="taskModalTitle">ახალი ტასკი</span>
+                <div id="taskAuthorDisplay" class="drawer-author" style="display:none;"></div>
+            </div>
+            <button type="button" class="close-btn" aria-label="დახურვა" onclick="closeTaskModal()"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+
+        <div class="drawer-body">
             <input type="hidden" id="taskId">
+            <div class="guest-note" role="note" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#i-comment"/></svg><span>ეს ტასკი სხვა მენეჯერისაა — თქვენ კომენტარში მოგნიშნეს. შეგიძლიათ წაიკითხოთ და კომენტარი დაწეროთ (ის მაშინვე შეინახება).</span></div>
 
             <div class="lead-detail-section">
                 <label>ტასკის დასახელება</label>
@@ -398,10 +934,10 @@
                 <div style="flex: 1;">
                     <label>სტატუსი</label>
                     <select id="taskStage">
-                        <option value="new_task">📝 ახალი თასქი</option>
-                        <option value="in_progress">⏳ დაწყებულია</option>
-                        <option value="on_hold">⏸ დაყოვნებულია</option>
-                        <option value="completed">✅ შესრულებულია</option>
+                        <option value="new_task">ახალი თასქი</option>
+                        <option value="in_progress">დაწყებულია</option>
+                        <option value="on_hold">დაყოვნებულია</option>
+                        <option value="completed">შესრულებულია</option>
                     </select>
                 </div>
                 <div style="flex: 1;">
@@ -411,29 +947,33 @@
             </div>
 
             <div class="lead-detail-section">
-                <label>📁 ფაილის მიბმა</label>
+                <label>ფაილის მიბმა</label>
                 <input type="file" id="taskFileUpload" style="padding:5px;" onchange="handleTaskFileUpload(event)">
                 <div id="taskFileContainer" style="margin-top:5px; display:flex; flex-wrap:wrap; gap:5px;"></div>
             </div>
 
             <div class="lead-detail-section">
-                <label>✅ ჩექლისტი (პროგრესი)</label>
+                <label>ჩექლისტი (პროგრესი)</label>
                 <div style="display:flex; gap:10px; margin-bottom:10px;">
                     <input type="text" id="taskChecklistInput" placeholder="ახალი პუნქტი...">
-                    <button class="btn-calc" style="padding:10px;" onclick="addTaskChecklistItem()">დამატება</button>
+                    <button class="btn btn-ghost" data-owner-only onclick="addTaskChecklistItem()">დამატება</button>
                 </div>
                 <div class="progress-bg" style="margin-bottom:10px; height:6px;"><div class="progress-bar prog-green" id="taskChecklistProgress" style="width:0%;"></div></div>
                 <div id="taskChecklistBox" style="display:flex; flex-direction:column; gap:0;"></div>
             </div>
 
             <div class="lead-detail-section">
-                <label>💬 კომენტარები</label>
+                <label>კომენტარები</label>
                 <div style="display:flex; gap:10px; margin-bottom:10px;">
-                    <input type="text" id="taskCommentInput" placeholder="ჩაწერეთ კომენტარი..." onkeydown="if(event.key==='Enter') addTaskComment()">
-                    <button class="btn-calc" style="padding:10px;" onclick="addTaskComment()">დამატება</button>
+                    <input type="text" id="taskCommentInput" placeholder="ჩაწერეთ კომენტარი... (@ — მონიშვნა)" onkeydown="if(event.key==='Enter') addTaskComment()">
+                    <button class="btn btn-ghost" onclick="addTaskComment()">დამატება</button>
                 </div>
                 <div class="lead-history" id="taskCommentsBox"></div>
             </div>
+        </div>
+        <div class="drawer-foot">
+            <button type="button" class="btn btn-danger" id="taskDeleteBtn" style="display:none;" onclick="deleteTask()"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>წაშლა</button>
+            <button type="button" class="btn btn-primary" data-owner-only onclick="saveTask()">შენახვა</button>
         </div>
     </div>
 </div>
@@ -441,13 +981,13 @@
 <!-- Export Modal -->
 <div class="export-modal-overlay" id="exportModal">
     <div class="export-modal">
-        <div class="export-modal-title">📥 Excel-ში ექსპორტი</div>
+        <div class="export-modal-title">Excel-ში ექსპორტი</div>
         <div class="export-modal-subtitle">აირჩიეთ კატეგორია(ები), რომლებიც გსურთ ჩამოტვირთოთ</div>
         <span class="export-select-all" onclick="exportToggleAll()">ყველას მონიშვნა / მოხსნა</span>
         <div class="export-cat-list" id="exportCatList"></div>
         <div class="export-actions">
             <button class="btn-export-cancel" onclick="closeExportModal()">გაუქმება</button>
-            <button class="btn-export-go" id="exportGoBtn" onclick="runExport()">⬇ ჩამოტვირთვა</button>
+            <button class="btn-export-go" id="exportGoBtn" onclick="runExport()">ჩამოტვირთვა</button>
         </div>
     </div>
 </div>
@@ -455,7 +995,7 @@
 <!-- Lost Reason Modal (ლიდის „წაგებულში" გადატანამდე) -->
 <div class="export-modal-overlay" id="lostReasonModal">
     <div class="export-modal">
-        <div class="export-modal-title">❌ წაგების მიზეზი</div>
+        <div class="export-modal-title">წაგების მიზეზი</div>
         <div class="export-modal-subtitle">ლიდი „წაგებულში" გადავა მხოლოდ მიზეზის არჩევის შემდეგ</div>
         <div class="export-cat-list" id="lostReasonList" style="margin-bottom:16px;"></div>
         <div class="lead-detail-section">
@@ -465,178 +1005,7 @@
         </div>
         <div class="export-actions">
             <button class="btn-export-cancel" onclick="cancelLostReason()">გაუქმება</button>
-            <button class="btn-export-go" style="background:#ef4444;" onclick="confirmLostReason()">✔ დადასტურება</button>
-        </div>
-    </div>
-</div>
-
-<!-- Analytics Modal -->
-<div class="modal-overlay" id="analyticsModal" style="z-index: 1060;">
-    <div class="modal" style="max-width: 1000px; padding: 25px;">
-        <div class="modal-header">
-            <span>📈 ანალიტიკა და რეპორტინგი</span>
-            <div style="display:flex; gap:15px; align-items:center;">
-                <input type="month" id="analyticsMonthFilter" onchange="renderAnalytics()" style="padding:5px 10px; border-radius:6px; border:1px solid var(--border); font-size:13px; cursor:pointer;" title="აირჩიეთ თვე">
-                <div class="close-btn" onclick="closeAnalytics()">✕</div>
-            </div>
-        </div>
-
-        <!-- ციფრული ჯამები -->
-        <div id="analyticsSummary" style="display: flex; gap: 15px; margin-top: 15px; margin-bottom: 20px;"></div>
-
-        <!-- ჩარტების კონტეინერი -->
-        <div style="display: flex; flex-wrap: wrap; gap: 20px; overflow-y: auto; max-height: 65vh; padding-bottom: 20px;">
-            <!-- კონვერსიის ჩარტის ბლოკი -->
-            <div style="flex: 1; min-width: 280px; max-width: 350px; background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--border);">
-                <h4 style="text-align:center; margin-top:0; color:var(--text-dark);">კონვერსია (რაოდენობა)</h4>
-                <div style="position: relative; height: 250px; width: 100%;">
-                    <canvas id="conversionChart"></canvas>
-                </div>
-            </div>
-            <!-- მენეჯერების ჩარტის ბლოკი -->
-            <div style="flex: 2; min-width: 380px; background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--border);">
-                <h4 style="text-align:center; margin-top:0; color:var(--text-dark);">მენეჯერების შედეგები (ათასი ₾)</h4>
-                <div style="position: relative; height: 250px; width: 100%;">
-                    <canvas id="managerChart"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Invoice Modal -->
-<div class="modal-overlay" id="invoiceModal">
-    <div class="modal">
-        <div class="modal-header">
-            <span>📄 ინვოისი/კომერციული შეთავაზება</span>
-            <div class="close-btn" onclick="closeInvoice()">✕</div>
-        </div>
-        <div class="invoice-controls">
-            <div class="live-search-container hide-on-pdf">
-                <input type="text" id="invoiceLiveSearch" placeholder="🔍 სტოკიდან: კოდი ან სახელი / ან ახალი კოდი" oninput="handleInvoiceSearch()" onkeydown="if (event.key === 'Enter') addCustomItem()" style="width: 100%; box-sizing: border-box;">
-                <div id="invoiceSearchResults" class="live-search-results"></div>
-            </div>
-            <input type="text" id="invoiceCustomName" placeholder="დასახელება (სტოკს გარეშე პროდუქტისთვის)" onkeydown="if (event.key === 'Enter') addCustomItem()" style="flex: 1;">
-            <button class="btn-calc" onclick="addCustomItem()">➕ დამატება</button>
-
-            <input type="text" id="invoiceClientSearch" list="clientsDatalist" placeholder="🔍 მოძებნეთ კლინიკა ან ს/კ..." onchange="updateInvoiceHeader()" style="flex: 1;">
-
-            <input type="text" id="invoiceLeadTarget" list="leadsDatalist" placeholder="🔍 მოძებნეთ და მიაბით ლიდს..." style="flex: 1;">
-
-            <button class="btn-calc" style="background:#3b82f6; padding:10px 15px;" onclick="attachInvoiceToLead()">🔗 ლიდზე მიბმა</button>
-            <button class="btn-pdf" onclick="generatePDF()">📥 PDF</button>
-        </div>
-        <div id="invoicePrintArea">
-            <div class="invoice-header-info">
-                <div>
-                    <div class="invoice-brand">
-                        <img id="invLogo" alt="მედიკი" style="height: 80px; width: auto;">
-                        <span style="font-weight: 600; color: #3d0a4a;">შპს "თბილისი მედიკ" ს/კ: 404865286</span>
-                    </div>
-                    <!-- დოკუმენტის ტიპი სავალდებულოა; PDF-სა და ლიდზე მიმაგრებულ ასლში მხოლოდ არჩეული სათაური ჩანს -->
-                    <select id="invDocType" class="hide-on-pdf invoice-doc-type" onchange="updateInvoiceDocType()">
-                        <option value="">— აირჩიეთ დოკუმენტის ტიპი —</option>
-                        <option value="invoice">ინვოისი</option>
-                        <option value="offer">კომერციული შეთავაზება</option>
-                    </select>
-                    <h2 id="invDocTitle" class="invoice-doc-title" style="margin: 0 0 10px 0; color: #1D9E75;"></h2>
-                    <p style="margin: 0 0 5px 0; color: var(--text-light);"><span id="invNumberLabel">ინვოისის</span> #: <span id="invNumber" style="font-weight: 600; color: var(--text-dark);"></span></p>
-                    <p style="margin: 0; color: var(--text-light);">თარიღი: <span id="invDate"></span></p>
-                </div>
-                <div class="client-info" id="clientDisplay">
-                    <h3>კონტრაგენტი არ არის არჩეული</h3>
-                    <p>ს/კ: -</p>
-                </div>
-            </div>
-            <table class="calc-table">
-               <thead>
-                    <tr>
-                        <th style="width: 8%;">სურათი</th>
-                        <th class="hide-on-pdf" style="width: 7%;">კოდი</th>
-                        <th style="width: 13%;">დასახელება</th>
-                        <th style="width: 9%;">ბრენდი, მოდელი</th>
-                        <th style="width: 18%;">მახასიათებლები</th>
-                        <th style="width: 7%;">ფასი (₾)</th>
-                        <th style="width: 7%;">ფასი ($)</th>
-                        <th style="width: 6%;">რაოდ.</th>
-                        <th style="width: 8%;">ჯამი (₾)</th>
-                        <th style="width: 6%;">ქვეყანა</th>
-                        <th style="width: 6%;">გარანტია</th>
-                        <th class="hide-on-pdf" style="width: 6%;">მარჟა</th>
-                        <th class="hide-on-pdf" style="width: 40px;">წაშლა</th>
-                    </tr>
-                </thead>
-                <tbody id="calcTableBody"></tbody>
-            </table>
-            <div class="calc-totals">
-                <div class="total-box">
-                    <div style="font-size: 14px; color: var(--text-light); text-transform: uppercase;">სულ გადასახდელი:</div>
-                    <span id="calcTotalRetail" style="color: var(--primary); font-size: 26px; font-weight: bold;">0 ₾</span>
-                </div>
-            </div>
-
-            <div style="text-align:right; font-size:13px; font-weight:bold; color:var(--text-dark); margin-top:10px;">
-                <span id="invValidityLabel">ინვოისი</span> ვალიდურია 10 დღის მანძილზე
-            </div>
-
-            <div class="invoice-footer">
-                <div class="bank-details"><!-- ივსება main.js-ით (COMPANY) --></div>
-                <div class="stamp-box"><img src="https://firebasestorage.googleapis.com/v0/b/stockpipeline-2c77b.firebasestorage.app/o/products%2Fstamp.png?alt=media" onerror="imageFallbackStamp(this)" alt="ბეჭედი"></div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Order Modal -->
-<div class="modal-overlay" id="orderModal">
-    <div class="modal">
-        <div class="modal-header">
-            <span>📦 შეკვეთის ფორმა (საწყობისთვის)</span>
-            <div class="close-btn" onclick="closeOrderModal()">✕</div>
-        </div>
-        <div class="invoice-controls">
-            <div class="live-search-container hide-on-pdf" style="width: 130px; flex: none;">
-                <input type="text" id="orderCodeInput" placeholder="პროდუქტის კოდი" oninput="handleOrderSearch()" style="width: 100%; box-sizing: border-box;">
-                <div id="orderSearchResults" class="live-search-results"></div>
-            </div>
-            <input type="text" id="orderNameInput" placeholder="დასახელება" style="flex: 1;" readonly>
-            <input type="number" id="orderPriceInput" placeholder="ფასი" step="0.01" style="width: 100px;">
-            <input type="number" id="orderQtyInput" placeholder="რაოდენობა" value="1" style="width: 100px;">
-            <button class="btn-calc" style="background:#8b5cf6;" onclick="addOrderItem()">➕ დამატება</button>
-
-            <input type="text" id="orderClientSearch" list="clientsDatalist" placeholder="🔍 მოძებნეთ კლინიკა ან ს/კ..." onchange="updateOrderHeader()" style="flex: 1;">
-
-            <input type="text" id="orderLeadTarget" list="wonLeadsDatalist" placeholder="🔍 მოძებნეთ მოგებული ლიდი..." style="flex: 1;">
-
-            <button class="btn-calc" style="background:#3b82f6; padding:10px 15px;" onclick="attachOrderToLead()">🔗 ლიდზე მიბმა</button>
-
-            <button class="btn-pdf" onclick="generateOrderPDF()">📥 ბეჭდვა / PDF</button>
-        </div>
-        <div class="order-print-area" id="orderPrintArea">
-            <div class="invoice-header-info">
-                <div>
-                    <h2 style="margin: 0 0 10px 0; color: #8b5cf6;">ORDER / შეკვეთა</h2>
-                    <p style="margin: 0; color: var(--text-light);">თარიღი: <span id="orderDate"></span></p>
-                </div>
-                <div class="client-info" id="orderClientDisplay">
-                    <h3>კონტრაგენტი არ არის არჩეული</h3>
-                    <p>ს/კ: -</p>
-                </div>
-            </div>
-            <table class="calc-table">
-                <thead>
-                    <tr>
-                        <th style="width: 15%;">კოდი</th><th style="width: 40%;">დასახელება</th><th style="width: 15%;">ერთ. ფასი (₾)</th><th style="width: 10%;">რაოდ.</th><th style="width: 15%;">ჯამი (₾)</th><th class="hide-on-pdf" style="width: 5%;">წაშლა</th>
-                    </tr>
-                </thead>
-                <tbody id="orderTableBody"></tbody>
-            </table>
-            <div class="calc-totals">
-                <div class="total-box">
-                    <div style="font-size: 14px; color: var(--text-light); text-transform: uppercase;">ჯამური ღირებულება:</div>
-                    <span id="orderTotalAmount" style="color: #8b5cf6; font-size: 26px; font-weight: bold;">0.00 ₾</span>
-                </div>
-            </div>
+            <button class="btn-export-go" onclick="confirmLostReason()">დადასტურება</button>
         </div>
     </div>
 </div>

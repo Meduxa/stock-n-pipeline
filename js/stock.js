@@ -1,7 +1,6 @@
 /* ==========================================
-   📦 სტოკი: Excel ატვირთვა, პროდუქციის ბადე, ექსპორტი
+   📦 სტოკი: Excel ატვირთვა, პროდუქციის ცხრილი, ექსპორტი
    ========================================== */
-const FAMILY_CLASSES = { "ენდოსკოპია": "f-endo", "ექოსკოპია": "f-echo", "ლაპარასკოპია": "f-lap", "ოფთალმოლოგია": "f-opht", "სხვა": "f-other", "-": "f-other" };
 const FAMILY_COLORS = {
     "ენდოსკოპია": { dot: "#1D9E75", bg: "#E1F5EE" },
     "ექოსკოპია": { dot: "#378ADD", bg: "#E6F1FB" },
@@ -144,7 +143,7 @@ function handleClientUpload(event) {
     });
 }
 
-/* ---------- პროდუქციის ბადე ---------- */
+/* ---------- პროდუქციის ცხრილი ---------- */
 function getQtyClass(q) {
     if (q === 0) return 'qty-zero'; if (q <= 2) return 'qty-low'; if (q <= 10) return 'qty-ok'; return 'qty-high';
 }
@@ -152,7 +151,7 @@ function getQtyClass(q) {
 // ძიება: სრული სიის ხელახლა აგება მხოლოდ მაშინ, როცა მომხმარებელი წერას წყვეტს
 const debouncedUpdateUI = debounce(updateUI, 200);
 
-// მარჟის სლაიდერი: მაქსიმუმ ერთი გადახატვა თითო კადრზე (ათასობით ბარათის შემთხვევაში)
+// მარჟის სლაიდერი: მაქსიმუმ ერთი გადახატვა თითო კადრზე (ათასობით სტრიქონის შემთხვევაში)
 let uiFrameRequested = false;
 function scheduleUpdateUI() {
     document.getElementById('marginVal').innerText = document.getElementById('marginRange').value;
@@ -161,84 +160,101 @@ function scheduleUpdateUI() {
     requestAnimationFrame(() => { uiFrameRequested = false; updateUI(); });
 }
 
-function productCardHtml(p, margin) {
-    const retail = retailPrice(p.cost, margin);
-    const cbId = `cb_${p.code.replace(/[^a-zA-Z0-9]/g, '_')}`;
-    return `
-        <div class="card${p.enabled ? '' : ' disabled'}">
-            <div class="card-checkbox-wrap">
-                <input type="checkbox" id="${cbId}" ${p.enabled ? 'checked' : ''} onchange="toggleProduct(${jsArg(p.code)}, this.checked)">
-                <label for="${cbId}" class="card-checkbox-label">${p.enabled ? 'კალკულაციაში' : 'გამორიცხულია'}</label>
-            </div>
-            <span class="qty-tag ${getQtyClass(p.qty)}">${p.qty} ცალი</span>
-            <div class="card-title">${escapeHtml(p.name)}</div>
-            <div class="card-meta">${escapeHtml(p.brand !== '-' ? p.brand : 'უცნობი ბრენდი')} | კოდი: #${escapeHtml(p.code)}</div>
-            <div class="price-box">
-                <div class="p-col"><span class="p-label">თვითღ.</span><span class="p-val">${formatLari(p.cost)} ₾</span></div>
-                <div class="p-col"><span class="p-label">გასაყიდი</span><span class="p-val sale">${formatLari(retail)} ₾</span></div>
-                <button class="card-add-btn" onclick="addToCalc(${jsArg(p.code)}, this)" title="შეთავაზებაში დამატება">+</button>
-            </div>
-        </div>`;
+// qtyFilter: '' | 'in' | 'low' | 'out' — დეშბორდიდან გახსნისას; სხვა შემთხვევაში არჩეული ფილტრი რჩება
+function openStock(qtyFilter = null) {
+    if (qtyFilter !== null) document.getElementById('stockQtyFilter').value = qtyFilter;
+    showView('stock');
+    updateUI();
 }
 
+function productRowHtml(p, margin) {
+    const label = p.enabled ? 'კალკულაციაში' : 'გამორიცხულია';
+    return `
+        <tr class="${p.enabled ? '' : 'disabled'}">
+            <td class="check"><input type="checkbox" ${p.enabled ? 'checked' : ''} title="${label}" aria-label="${label}" onchange="toggleProduct(${jsArg(p.code)}, this.checked)"></td>
+            <td class="muted nowrap">${escapeHtml(p.code)}</td>
+            <td><b>${escapeHtml(p.name)}</b></td>
+            <td>${escapeHtml(p.brand !== '-' ? p.brand : '—')}</td>
+            <td class="num"><span class="qty-tag ${getQtyClass(p.qty)}">${p.qty}</span></td>
+            <td class="num">${formatLari(p.cost)}</td>
+            <td class="num"><b>${formatLari(retailPrice(p.cost, margin))}</b></td>
+            <td class="num"><button type="button" class="card-add-btn" onclick="addToCalc(${jsArg(p.code)}, this)" title="შეთავაზებაში დამატება" aria-label="შეთავაზებაში დამატება">+</button></td>
+        </tr>`;
+}
+
+// კატეგორიების სია სტოკიდან; არჩეული კატეგორია განახლების შემდეგაც რჩება
+function updateFamilyFilter() {
+    const select = document.getElementById('stockFamilyFilter');
+    const families = Array.from(new Set(DATA.map(familyOf))).sort();
+    const key = families.join('|');
+    if (select.dataset.key === key) return;
+    const selected = select.value;
+    select.dataset.key = key;
+    select.innerHTML = '<option value="">ყველა კატეგორია</option>' + families.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+    select.value = families.includes(selected) ? selected : '';
+}
+
+const STOCK_QTY_FILTERS = { in: q => q > 0, low: q => q > 0 && q <= 2, out: q => q <= 0 };
+
 function updateUI() {
+    refreshDashboard();
     if (DATA.length === 0) return;
-    const query = document.getElementById('searchInput').value.toLowerCase();
     const margin = currentMargin();
     document.getElementById('marginVal').innerText = Math.round(margin * 100);
-    const filtered = query
-        ? DATA.filter(p => p.name.toLowerCase().includes(query) || p.brand.toLowerCase().includes(query) || p.code.toLowerCase().includes(query))
-        : DATA;
-
-    let totalCost = 0, totalRetail = 0, totalQty = 0;
-    const groups = {};
-    filtered.forEach(p => {
-        const f = familyOf(p);
-        (groups[f] = groups[f] || []).push(p);
-        if (!p.enabled) return;
-        totalCost += p.cost * p.qty;
-        totalRetail += retailPrice(p.cost, margin) * p.qty;
-        totalQty += p.qty;
-    });
-
-    document.getElementById('summaryBar').innerHTML = `
-        <div class="summary-card"><div class="summary-val">${filtered.length}</div><div class="summary-label">პოზიცია მენიუში</div></div>
-        <div class="summary-card"><div class="summary-val">${totalQty}</div><div class="summary-label">პროდუქცია სტოკზე</div></div>
-        <div class="summary-card"><div class="summary-val">${formatLari(totalCost)} ₾</div><div class="summary-label">ჯამური თვითღ.</div></div>
-        <div class="summary-card"><div class="summary-val">${formatLari(totalRetail)} ₾</div><div class="summary-label">პოტენციური გაყიდვა</div></div>
-    `;
-
-    let html = '';
-    Object.keys(groups).sort().forEach(family => {
-        const familyItems = groups[family];
-        let famClass = 'f-other';
-        Object.keys(FAMILY_CLASSES).forEach(key => { if (family.includes(key)) famClass = FAMILY_CLASSES[key]; });
-
-        const enabledItems = familyItems.filter(p => p.enabled);
-        let famTotalCost = 0, famTotalRetail = 0, enabledQty = 0;
-        enabledItems.forEach(p => {
-            famTotalCost += p.cost * p.qty;
-            famTotalRetail += retailPrice(p.cost, margin) * p.qty;
-            enabledQty += p.qty;
-        });
-
-        html += `
-            <div class="family-block">
-                <div class="family-header ${famClass}">
-                    <span>${escapeHtml(family)}</span>
-                    <span class="family-stats">
-                        ${enabledItems.length}/${familyItems.length} მოდელი | ${enabledQty} ერთეული<br>
-                        <span style="font-size:11px; opacity:0.8;">ჯამური თვითღ.: ${formatLari(famTotalCost)} ₾ | გასაყიდი: ${formatLari(famTotalRetail)} ₾</span>
-                    </span>
-                </div>
-                <div class="product-grid">
-                    ${familyItems.map(p => productCardHtml(p, margin)).join('')}
-                </div>
-            </div>
-        `;
-    });
-    document.getElementById('productContainer').innerHTML = html || '<p style="text-align:center; color: var(--text-light);">შედეგი ვერ მოიძებნა</p>';
+    if (isModalOpen('stockView')) renderStock(margin); // ათასობით სტრიქონს დამალულ გვერდზე არ ვხატავთ
     renderCalc();
+}
+
+function familyColor(family) {
+    const key = Object.keys(FAMILY_COLORS).find(k => family.includes(k)) || 'სხვა';
+    return FAMILY_COLORS[key].dot;
+}
+
+function renderStock(margin) {
+    updateFamilyFilter();
+    const query = document.getElementById('searchInput').value.toLowerCase().trim();
+    const familyVal = document.getElementById('stockFamilyFilter').value;
+    const qtyMatch = STOCK_QTY_FILTERS[document.getElementById('stockQtyFilter').value];
+    const filtered = DATA.filter(p =>
+        (!query || p.name.toLowerCase().includes(query) || p.brand.toLowerCase().includes(query) || p.code.toLowerCase().includes(query)) &&
+        (!familyVal || familyOf(p) === familyVal) &&
+        (!qtyMatch || qtyMatch(p.qty)));
+
+    const groups = {};
+    filtered.forEach(p => { const f = familyOf(p); (groups[f] = groups[f] || []).push(p); });
+    // ჯამებში მხოლოდ „კალკულაციაში" მონიშნული პროდუქცია შედის
+    const totals = items => items.filter(p => p.enabled).reduce((t, p) => ({
+        count: t.count + 1,
+        qty: t.qty + p.qty,
+        cost: t.cost + p.cost * p.qty,
+        retail: t.retail + retailPrice(p.cost, margin) * p.qty
+    }), { count: 0, qty: 0, cost: 0, retail: 0 });
+
+    const all = totals(filtered);
+    document.getElementById('summaryBar').innerHTML =
+        figureHtml('პოზიცია', formatLariInt(filtered.length)) +
+        figureHtml('ერთეული სტოკზე', formatLariInt(all.qty)) +
+        figureHtml('ჯამური თვითღირებულება', `${formatLari(all.cost)} ₾`) +
+        figureHtml('პოტენციური გაყიდვა', `${formatLari(all.retail)} ₾`);
+
+    if (!filtered.length) {
+        document.getElementById('productContainer').innerHTML = '<p class="empty">ამ ფილტრით პროდუქტი ვერ მოიძებნა</p>';
+        return;
+    }
+    document.getElementById('productContainer').innerHTML = `
+        <div class="panel table-panel">
+            <table class="data-table stock-table">
+                <thead><tr><th class="check"></th><th>კოდი</th><th>დასახელება</th><th>ბრენდი</th><th class="num">ნაშთი</th><th class="num">თვითღ. (₾)</th><th class="num">გასაყიდი (₾)</th><th></th></tr></thead>
+                ${Object.keys(groups).sort().map(family => {
+                    const t = totals(groups[family]);
+                    return `<tbody>
+                        <tr class="group-row"><td colspan="8"><i style="background:${familyColor(family)}"></i><b>${escapeHtml(family)}</b>
+                            <span>${t.count}/${groups[family].length} მოდელი, ${t.qty} ერთეული, თვითღ. ${formatLari(t.cost)} ₾, გასაყიდი ${formatLari(t.retail)} ₾</span></td></tr>
+                        ${groups[family].map(p => productRowHtml(p, margin)).join('')}
+                    </tbody>`;
+                }).join('')}
+            </table>
+        </div>`;
 }
 
 function toggleProduct(code, enabled) {

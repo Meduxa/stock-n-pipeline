@@ -9,18 +9,20 @@ function showApp(user, admin) {
     setWelcomeMessage(user.email);
 
     document.getElementById('loginOverlay').style.display = 'none';
-    document.getElementById('mainContainer').style.display = 'block';
-    document.getElementById('uploadWrapper').style.display = admin ? 'flex' : 'none';
-    document.getElementById('usdControlBox').style.display = admin ? 'flex' : 'none';
-    document.getElementById('pipelineFilterAdmin').style.display = 'block'; // ძიება ყველასთვის; არაადმინი მხოლოდ საკუთარ ლიდებში ეძებს
-    document.getElementById('taskFilterAdmin').style.display = admin ? 'block' : 'none';
+    document.getElementById('mainContainer').style.display = 'flex';
+    document.getElementById('navAdminGroup').style.display = admin ? '' : 'none'; // სტოკის/ისტორიის ატვირთვა, გეგმა, კურსი
+    document.getElementById('taskFilterBox').style.display = admin ? '' : 'none';
+    openViewFromHash();
 }
 
 function showLogin() {
     if (unsubscribeLeads) { unsubscribeLeads(); unsubscribeLeads = null; }
     if (unsubscribeTasks) { unsubscribeTasks(); unsubscribeTasks = null; }
-    stopPromos();
     stopNotifications();
+    stopTeam();
+    stopMentioned();
+    stopCatalog();
+    stopCompanies();
     currentUser = null;
     isAdmin = false;
     isSuperAdmin = false;
@@ -121,8 +123,10 @@ if (!isLocalMode) {
         fetchTarget();
         loadLeadsFromFirebase();
         loadTasksFromFirebase();
-        loadPromos();
         loadNotifications();
+        loadTeam();
+        loadMentionedItems();
+        loadCompanies();
     });
 } else {
     showApp({ uid: "local_user_1", email: "demo@tbilisimedic.ge" }, true);
@@ -134,5 +138,4 @@ if (!isLocalMode) {
     renderPipeline();
     renderBacklog();
     updateUsersDatalist();
-    loadPromos();
 }
