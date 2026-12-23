@@ -67,7 +67,7 @@ function handleInvoiceSearch() {
 
     const has = v => String(v || '').toLowerCase().includes(q);
     const stock = DATA.filter(p => p.enabled && (has(p.name) || has(p.code))).slice(0, 8);
-    const catalog = catalogProducts.filter(p => [p.name, p.brand, p.model].some(has)).slice(0, 8);
+    const catalog = catalogProducts.filter(p => [p.name, p.brand, p.model, catalogSubTitle(p)].some(has)).slice(0, 8);
 
     if (!stock.length && !catalog.length) {
         const where = catalogState === 'loading' ? 'სტოკში ვერ მოიძებნა (კატალოგი ჯერ იტვირთება)' : 'სტოკსა და კატალოგში ვერ მოიძებნა';
@@ -92,7 +92,7 @@ function handleInvoiceSearch() {
     )).join('') + catalog.map(p => row(
         `addFromCatalog(${jsArg(p.id)})`, '<span class="src-tag">კატალოგი</span>',
         escapeHtml(p.name),
-        [CATALOG_CATEGORIES[p.category], brandModel(p), p.priceGel > 0 ? formatLariInt(p.priceGel) + ' ₾' : (p.priceUsd > 0 ? '$' + formatLariInt(p.priceUsd) : ''), catalogDelivery(p) ? 'მიწოდება: ' + catalogDelivery(p) : '']
+        [CATALOG_CATEGORIES[p.category], catalogSubTitle(p), brandModel(p), p.priceGel > 0 ? formatLariInt(p.priceGel) + ' ₾' : (p.priceUsd > 0 ? '$' + formatLariInt(p.priceUsd) : ''), catalogDelivery(p) ? 'მიწოდება: ' + catalogDelivery(p) : '']
             .filter(Boolean).map(escapeHtml).join(' | ')
     )).join('');
     resBox.style.display = 'block';

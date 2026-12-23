@@ -13,14 +13,25 @@ const CATALOG_CATEGORIES = {
     laparoscopy: 'ლაპარასკოპია',
     ultrasound: 'ექოსკოპია'
 };
+// ქვეკატეგორიები: პროდუქტში ინახება id (subcategory), სახელის შეცვლა აქ უსაფრთხოა. სტერილიზაციას არ აქვს.
+const CATALOG_SUBCATEGORIES = {
+    radiology: { xray: 'რენტგენები', fpd: 'FPD', injectors: 'ინჯექტორები', vet: 'ვეტ' },
+    ophthalmology: { nidek: 'Nidek', chinese: 'ჩინურები', instruments: 'ინსტრუმენტები', consumables: 'სახარჯი' },
+    endoscopy: { system: 'ენდოსკოპიური სისტემა', ent: 'ENT' },
+    laparoscopy: { system: 'ლაპარასკოპიული სისტემა', instruments: 'ინსტრუმენტები' },
+    ultrasound: { portable: 'პორტატული', stationary: 'სტაციონარული', vet: 'ვეტ', bluetooth: 'Bluetooth' }
+};
+const NO_SUBCATEGORY = 'none'; // ფილტრი: პროდუქტები, რომლებსაც ქვეკატეგორია ჯერ არ აქვს
 const CATALOG_DOC_PREFIX = 'catalog_';
 const CATALOG_PHOTO_FOLDER = 'products/catalog';
 const CATALOG_PHOTO_MAX_PX = 1200;
+// ფოტოს შეცვლა ყოველთვის ახალ ფაილს ქმნის, ამიტომ ბრაუზერს ასლის ხანგრძლივად შენახვა შეუძლია (ნაკლები ჩამოტვირთვა)
+const CATALOG_PHOTO_CACHE = 'public, max-age=31536000, immutable';
 const IN_STOCK_LABEL = 'სტოკშია';
 
 // ფორმის ტექსტური ველები: პროდუქტის ველი → ელემენტის id
 const CATALOG_TEXT_FIELDS = {
-    category: 'catCategory', name: 'catName', supplier: 'catSupplier', brand: 'catBrand', model: 'catModel',
+    category: 'catCategory', subcategory: 'catSubcategory', name: 'catName', supplier: 'catSupplier', brand: 'catBrand', model: 'catModel',
     description: 'catDescription', leadTime: 'catLeadTime', country: 'catCountry', warranty: 'catWarranty', note: 'catNote'
 };
 
@@ -28,6 +39,7 @@ let catalogProducts = [];
 let catalogState = 'idle'; // idle | loading | ready | error
 let unsubscribeCatalog = null;
 let catalogCategory = '';  // '' — ყველა
+let catalogSubcategory = ''; // '' — ყველა, NO_SUBCATEGORY — მიუთითებელი
 let catalogSelected = new Set();
 let editingCatalogProduct = null;
 let catalogPhotoBlob = null;      // ახალი, ჯერ აუტვირთავი ფოტო
@@ -78,9 +90,10 @@ function catalogPhotoUrl(product) {
     return product.photoPath ? storageUrl(product.photoPath.replace(/^products\//, '')) : '';
 }
 
-function catalogPhotoHtml(url) {
+// lazy: სიაში ფოტო იტვირთება მხოლოდ მაშინ, როცა მომხმარებელი მასთან ჩამოვა (loading src-ზე წინ უნდა ეწეროს)
+function catalogPhotoHtml(url, lazy = false) {
     return url
-        ? `<img src="${escapeHtml(url)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), { className: 'prod-img-placeholder', innerText: 'ფოტო ვერ ჩაიტვირთა' }))">`
+        ? `<img ${lazy ? 'loading="lazy" decoding="async" ' : ''}src="${escapeHtml(url)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), { className: 'prod-img-placeholder', innerText: 'ფოტო ვერ ჩაიტვირთა' }))">`
         : '<span class="prod-img-placeholder">ფოტო არ არის</span>';
 }
 
@@ -89,26 +102,37 @@ const catalogDelivery = p => p.inStock ? IN_STOCK_LABEL : (p.leadTime || '');
 
 function setCatalogCategory(id) {
     catalogCategory = id;
+    catalogSubcategory = '';
     renderCatalog();
 }
+
+function setCatalogSubcategory(id) {
+    catalogSubcategory = id;
+    renderCatalog();
+}
+
+// ქვეკატეგორიის სახელი; '' — თუ არ აქვს (ან სხვა კატალოგისაა)
+const catalogSubTitle = p => (CATALOG_SUBCATEGORIES[p.category] || {})[p.subcategory] || '';
+const inCatalogSubcategory = (p, sub) => !sub || (sub === NO_SUBCATEGORY ? !catalogSubTitle(p) : p.subcategory === sub);
 
 function visibleCatalogProducts() {
     const q = document.getElementById('catalogSearch').value.trim().toLowerCase();
     return catalogProducts
         .filter(p => !catalogCategory || p.category === catalogCategory)
-        .filter(p => !q || [p.name, p.supplier, p.brand, p.model, p.description, p.country].some(v => String(v || '').toLowerCase().includes(q)))
+        .filter(p => inCatalogSubcategory(p, catalogSubcategory))
+        .filter(p => !q || [p.name, catalogSubTitle(p), p.supplier, p.brand, p.model, p.description, p.country].some(v => String(v || '').toLowerCase().includes(q)))
         .sort((a, b) => String(a.name).localeCompare(String(b.name), 'ka'));
 }
 
 function catalogCardHtml(p) {
     const id = jsArg(p.id);
     const selected = catalogSelected.has(p.id);
-    const facts = [['მწარმოებელი', p.country], ['გარანტია', p.warranty], ['მომწოდებელი', p.supplier]].filter(([, v]) => v);
+    const facts = [['ქვეკატეგორია', catalogSubTitle(p)], ['მწარმოებელი', p.country], ['გარანტია', p.warranty], ['მომწოდებელი', p.supplier]].filter(([, v]) => v);
     const prices = [p.priceGel > 0 ? `<b>${formatLariInt(p.priceGel)} ₾</b>` : '', p.priceUsd > 0 ? `<span>$${formatLariInt(p.priceUsd)}</span>` : ''].join('');
     return `
         <article class="cat-card${selected ? ' selected' : ''}">
             <button type="button" class="cat-open" onclick="openCatalogProduct(${id})">
-                <span class="cat-photo">${catalogPhotoHtml(catalogPhotoUrl(p))}</span>
+                <span class="cat-photo">${catalogPhotoHtml(catalogPhotoUrl(p), true)}</span>
                 <span class="cat-name">${escapeHtml(p.name)}</span>
                 ${brandModel(p) ? `<span class="cat-model">${escapeHtml(brandModel(p))}</span>` : ''}
                 ${p.description ? `<span class="cat-desc">${escapeHtml(p.description)}</span>` : ''}
@@ -124,6 +148,7 @@ function renderCatalog() {
     const count = id => catalogProducts.filter(p => !id || p.category === id).length;
     document.getElementById('catalogTabs').innerHTML = [['', 'ყველა'], ...Object.entries(CATALOG_CATEGORIES)]
         .map(([id, title]) => `<button type="button" aria-pressed="${catalogCategory === id}" onclick="setCatalogCategory('${id}')">${title} <span>${count(id)}</span></button>`).join('');
+    renderCatalogSubtabs();
 
     const list = visibleCatalogProducts();
     const grid = document.getElementById('catalogGrid');
@@ -138,6 +163,21 @@ function renderCatalog() {
         grid.innerHTML = `<p class="empty">${empty}</p>`;
     }
     renderCatalogSelection();
+}
+
+function renderCatalogSubtabs() {
+    const box = document.getElementById('catalogSubtabs');
+    const subs = CATALOG_SUBCATEGORIES[catalogCategory];
+    box.style.display = subs ? '' : 'none';
+    if (!subs) { box.innerHTML = ''; return; }
+    const products = catalogProducts.filter(p => p.category === catalogCategory);
+    const count = id => products.filter(p => inCatalogSubcategory(p, id)).length;
+    // „მიუთითებელი“ ჩანს მხოლოდ მაშინ, როცა ასეთი პროდუქტი არსებობს
+    if (catalogSubcategory === NO_SUBCATEGORY && !count(NO_SUBCATEGORY)) catalogSubcategory = '';
+    const tabs = [['', 'ყველა'], ...Object.entries(subs)];
+    if (count(NO_SUBCATEGORY)) tabs.push([NO_SUBCATEGORY, 'მიუთითებელი']);
+    box.innerHTML = tabs.map(([id, title]) =>
+        `<button type="button" aria-pressed="${catalogSubcategory === id}" onclick="setCatalogSubcategory('${id}')">${title} <span>${count(id)}</span></button>`).join('');
 }
 
 function renderCatalogSelection() {
@@ -165,6 +205,7 @@ function openCatalogProduct(id = null) {
         document.getElementById(elId).value = product ? product[field] || '' : '';
     });
     if (!product) document.getElementById('catCategory').value = catalogCategory;
+    syncCatalogSubcategoryField(product ? product.subcategory : catalogSubcategory);
     document.getElementById('catPriceGel').value = product && product.priceGel || '';
     document.getElementById('catPriceUsd').value = product && product.priceUsd || '';
     document.getElementById('catInStock').checked = !!(product && product.inStock);
@@ -177,6 +218,7 @@ function openCatalogProduct(id = null) {
     document.getElementById('catPhotoActions').style.display = isAdmin ? '' : 'none';
     document.getElementById('catalogDeleteBtn').style.display = isAdmin && product ? '' : 'none';
     document.getElementById('catalogSaveBtn').style.display = isAdmin ? '' : 'none';
+    document.getElementById('catalogInfoBtn').style.display = product ? '' : 'none'; // ახალი პროდუქტი ჯერ უნდა შეინახოს
     document.getElementById('catalogModal').style.display = 'flex';
     document.querySelector('#catalogModal .drawer-body').scrollTop = 0;
 }
@@ -185,6 +227,16 @@ function closeCatalogProduct() {
     document.getElementById('catalogModal').style.display = 'none';
     resetCatalogPhoto();
     editingCatalogProduct = null;
+}
+
+// ქვეკატეგორიის სია არჩეულ კატალოგს მიჰყვება; თუ კატალოგს ქვეკატეგორია არ აქვს, ველი იმალება
+function syncCatalogSubcategoryField(value = '') {
+    const subs = CATALOG_SUBCATEGORIES[document.getElementById('catCategory').value] || {};
+    const select = document.getElementById('catSubcategory');
+    select.innerHTML = '<option value="">არ არის მითითებული</option>' +
+        Object.entries(subs).map(([id, title]) => `<option value="${id}">${title}</option>`).join('');
+    select.value = subs[value] ? value : '';
+    document.getElementById('catSubcategorySection').style.display = Object.keys(subs).length ? '' : 'none';
 }
 
 // სტოკში არსებულ პროდუქტს მიწოდების ვადა არ სჭირდება
@@ -274,7 +326,7 @@ async function saveCatalogProduct() {
     btn.innerText = 'ინახება...';
     let newPhoto = null;
     try {
-        if (catalogPhotoBlob) newPhoto = (await uploadToStorage(CATALOG_PHOTO_FOLDER, 'photo.jpg', catalogPhotoBlob, 'image/jpeg')).path;
+        if (catalogPhotoBlob) newPhoto = (await uploadToStorage(CATALOG_PHOTO_FOLDER, 'photo.jpg', catalogPhotoBlob, 'image/jpeg', CATALOG_PHOTO_CACHE)).path;
         data.photoPath = newPhoto || (catalogPhotoRemoved ? null : oldPhoto);
         const collection = db.collection('appData');
         if (product) {

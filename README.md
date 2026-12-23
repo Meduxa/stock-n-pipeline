@@ -18,6 +18,7 @@ js/stock.js         Stock page (table), Excel uploads, Excel export
 js/invoice.js       Invoice / commercial offer builder (stock or custom items)
 js/order.js         Warehouse order builder
 js/catalog.js       Catalogues: admin-managed products with photos (appData/catalog_*), offer PDF
+js/productinfo.js   Product info window (purpose, parts, sales pitch, custom sections); saved in the product's info field
 js/pipeline.js      Leads Kanban, lead modal, attaching documents to leads
 js/backlog.js       Tasks Kanban
 js/history.js       Sales history browser

@@ -87,6 +87,7 @@ document.addEventListener('keydown', e => {
     if (!open.length) return;
     // წაგების მიზეზის ფანჯარა გაუქმებისას ლიდის სტატუსს აბრუნებს — ამიტომ მხოლოდ დამალვა საკმარისი არ არის
     if (open[0].id === 'lostReasonModal') cancelLostReason();
+    else if (open[0].id === 'productInfoModal') closeProductInfo(); // შეუნახავ ტექსტზე გვაფრთხილებს
     else open[0].style.display = 'none';
 });
 

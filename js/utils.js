@@ -91,11 +91,12 @@ function storageObjectName(name) {
     return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safe}`;
 }
 
-function uploadToStorage(folder, name, blob, contentType) {
+// cacheControl — სურვილისამებრ: რამდენ ხანს შეინახოს ბრაუზერმა ფაილის ასლი
+function uploadToStorage(folder, name, blob, contentType, cacheControl) {
     const path = `${folder}/${storageObjectName(name)}`;
     const type = contentType || blob.type || 'application/octet-stream';
     return storage.ref(path)
-        .put(blob, { contentType: type, contentDisposition: attachmentDisposition(name) })
+        .put(blob, { contentType: type, contentDisposition: attachmentDisposition(name), ...(cacheControl ? { cacheControl } : {}) })
         .then(() => ({ name, path, size: blob.size, contentType: type }));
 }
 

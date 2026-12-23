@@ -29,6 +29,7 @@
     <script defer src="js/invoice.js"></script>
     <script defer src="js/order.js"></script>
     <script defer src="js/catalog.js"></script>
+    <script defer src="js/productinfo.js"></script>
     <script defer src="js/pipeline.js"></script>
     <script defer src="js/backlog.js"></script>
     <script defer src="js/history.js"></script>
@@ -65,6 +66,7 @@
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5h4"/></symbol>
     <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11M17.5 8.5L21 12l-3.5 3.5"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.500M12 7.500v.5"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
@@ -378,6 +380,7 @@
                 <button type="button" class="btn btn-primary push" id="catalogAddBtn" style="display:none;" onclick="openCatalogProduct()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>ახალი პროდუქტი</button>
             </div>
             <div class="cat-tabs" id="catalogTabs" role="group" aria-label="კატალოგები"></div>
+            <div class="cat-tabs cat-subtabs" id="catalogSubtabs" role="group" aria-label="ქვეკატეგორიები" style="display:none;"></div>
             <div class="cat-grid" id="catalogGrid"></div>
             <div class="cat-selection" id="catalogSelectionBar" style="display:none;">
                 <b id="catalogSelectionCount"></b>
@@ -819,7 +822,11 @@
             <fieldset id="catalogFields" class="plain-fieldset">
                 <div class="lead-detail-section">
                     <label>კატალოგი</label>
-                    <select id="catCategory"></select>
+                    <select id="catCategory" onchange="syncCatalogSubcategoryField()"></select>
+                </div>
+                <div class="lead-detail-section" id="catSubcategorySection" style="display:none;">
+                    <label>ქვეკატეგორია</label>
+                    <select id="catSubcategory"></select>
                 </div>
                 <div class="lead-detail-section">
                     <label>პროდუქტის დასახელება</label>
@@ -876,7 +883,23 @@
         </div>
         <div class="drawer-foot">
             <button type="button" class="btn btn-danger" id="catalogDeleteBtn" onclick="deleteCatalogProduct()"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>წაშლა</button>
+            <button type="button" class="btn btn-ghost" id="catalogInfoBtn" onclick="openProductInfo()"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>ინფო</button>
             <button type="button" class="btn btn-primary" id="catalogSaveBtn" onclick="saveCatalogProduct()">შენახვა</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="productInfoModal">
+    <div class="modal info-window" role="dialog" aria-modal="true" aria-labelledby="productInfoTitle">
+        <div class="modal-header">
+            <div><span id="productInfoTitle"></span><div class="drawer-author" id="productInfoModel"></div></div>
+            <button type="button" class="close-btn" aria-label="დახურვა" onclick="closeProductInfo()"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="info-body" id="productInfoBody"></div>
+        <div class="drawer-foot">
+            <button type="button" class="btn btn-ghost" id="productInfoCancelBtn" onclick="cancelProductInfoEdit()">გაუქმება</button>
+            <button type="button" class="btn btn-primary" id="productInfoEditBtn" onclick="editProductInfo()">რედაქტირება</button>
+            <button type="button" class="btn btn-primary" id="productInfoSaveBtn" onclick="saveProductInfo()">შენახვა</button>
         </div>
     </div>
 </div>
