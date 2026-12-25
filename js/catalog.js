@@ -15,7 +15,7 @@ const CATALOG_CATEGORIES = {
 };
 // ქვეკატეგორიები: პროდუქტში ინახება id (subcategory), სახელის შეცვლა აქ უსაფრთხოა. სტერილიზაციას არ აქვს.
 const CATALOG_SUBCATEGORIES = {
-    radiology: { xray: 'რენტგენები', fpd: 'FPD', injectors: 'ინჯექტორები', vet: 'ვეტ' },
+    radiology: { xray: 'რენტგენები', fpd: 'FPD', injectors: 'ინჯექტორები', vet: 'ვეტ', densitometer: 'დენსიტომეტრი' },
     ophthalmology: { nidek: 'Nidek', chinese: 'ჩინურები', instruments: 'ინსტრუმენტები', consumables: 'სახარჯი' },
     endoscopy: { system: 'ენდოსკოპიური სისტემა', ent: 'ENT' },
     laparoscopy: { system: 'ლაპარასკოპიული სისტემა', instruments: 'ინსტრუმენტები' },
